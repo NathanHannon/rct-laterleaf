@@ -23,6 +23,8 @@ const Settings = () => {
 
     const [activeTab, setActiveTab] = useState('account');
     const [podcastFeedUrl, setPodcastFeedUrl] = useState('');
+    const [podcastEpisodeCount, setPodcastEpisodeCount] = useState<number | null>(null);
+    const [copiedFeedUrl, setCopiedFeedUrl] = useState(false);
     const [showWaveform, setShowWaveform] = useState(() => {
         const saved = localStorage.getItem('laterleaf_show_waveform');
         return saved !== null ? JSON.parse(saved) : true;
@@ -46,12 +48,13 @@ const Settings = () => {
         const loadFeedUrl = async () => {
             if (!isPro) {
                 setPodcastFeedUrl('');
+                setPodcastEpisodeCount(null);
                 return;
             }
 
             try {
                 const token = await getToken();
-                const response = await fetch(apiUrl('/rss/podcast/feed-url'), {
+                const response = await fetch(apiUrl('/podcasts/me/feed'), {
                     headers: { Authorization: `Bearer ${token}` },
                 });
 
@@ -61,12 +64,14 @@ const Settings = () => {
 
                 const data = await response.json();
                 if (!isCancelled) {
-                    setPodcastFeedUrl(data.url || '');
+                    setPodcastFeedUrl(data.feedUrl || data.url || '');
+                    setPodcastEpisodeCount(typeof data.episodeCount === 'number' ? data.episodeCount : null);
                 }
             } catch (error) {
                 console.error('Failed to fetch podcast feed URL:', error);
                 if (!isCancelled) {
                     setPodcastFeedUrl('');
+                    setPodcastEpisodeCount(null);
                 }
             }
         };
@@ -229,52 +234,88 @@ const Settings = () => {
                                         <span className="shortcut-label">Command Palette</span>
                                         <kbd>{navigator.userAgent.includes('Mac') ? '⌘' : 'Ctrl'} + K</kbd>
                                     </div>
+                                    <div className="shortcut-item">
+                                        <span className="shortcut-label">Navigate Library</span>
+                                        <kbd>J / K</kbd>
+                                    </div>
+                                    <div className="shortcut-item">
+                                        <span className="shortcut-label">Bookmark / Archive</span>
+                                        <kbd>B / E</kbd>
+                                    </div>
                                 </div>
                             </div>
 
-                            {isPro && (
-                                <div className="settings-section integrations-section">
-                                    <h2><FontAwesomeIcon icon={faPodcast} /> Personal Podcast Feed</h2>
-                                    <p className="section-desc">Subscribe to your generated AI conversations in Apple Podcasts, Spotify, or your favorite player.</p>
-                                    <div className="feed-url-container" style={{ display: 'flex', gap: '8px', marginTop: '12px' }}>
-                                        <input
-                                            type="text"
-                                            readOnly
-                                            value={podcastFeedUrl || 'Generating secure feed URL...'}
-                                            style={{
-                                                flex: 1,
-                                                padding: '8px 12px',
-                                                background: 'var(--background-color)',
-                                                border: '1px solid var(--card-border)',
-                                                borderRadius: '6px',
-                                                color: 'var(--text-color)',
-                                                fontFamily: 'monospace'
-                                            }}
-                                        />
+                            <div className="settings-section integrations-section">
+                                <h2>
+                                    <FontAwesomeIcon icon={faPodcast} /> Private Podcast Feed
+                                    {!isPro && <span className="pro-pill" style={{ marginLeft: '8px', fontSize: '0.7rem', padding: '2px 8px', borderRadius: '999px', background: 'rgba(var(--primary-color-rgb, 22, 163, 74), 0.14)', color: 'var(--primary-color)', verticalAlign: 'middle' }}>PRO</span>}
+                                </h2>
+                                {isPro ? (
+                                    <>
+                                        <p className="section-desc">
+                                            Subscribe to your generated audio overviews in Apple Podcasts, Pocket Casts, or Overcast.
+                                            {podcastEpisodeCount !== null && ` (${podcastEpisodeCount} ${podcastEpisodeCount === 1 ? 'episode' : 'episodes'} ready)`}
+                                        </p>
+                                        <div className="feed-url-container" style={{ display: 'flex', gap: '8px', marginTop: '12px' }}>
+                                            <input
+                                                type="text"
+                                                readOnly
+                                                value={podcastFeedUrl || 'Generating secure feed URL...'}
+                                                style={{
+                                                    flex: 1,
+                                                    minWidth: 0,
+                                                    padding: '8px 12px',
+                                                    background: 'var(--background-color)',
+                                                    border: '1px solid var(--card-border)',
+                                                    borderRadius: '6px',
+                                                    color: 'var(--text-color)',
+                                                    fontFamily: 'monospace',
+                                                    fontSize: '0.82rem',
+                                                }}
+                                            />
+                                            <button
+                                                onClick={() => {
+                                                    if (podcastFeedUrl) {
+                                                        navigator.clipboard.writeText(podcastFeedUrl);
+                                                        setCopiedFeedUrl(true);
+                                                        setTimeout(() => setCopiedFeedUrl(false), 1800);
+                                                    }
+                                                }}
+                                                disabled={!podcastFeedUrl}
+                                                style={{
+                                                    padding: '8px 14px',
+                                                    background: 'var(--primary-color)',
+                                                    color: 'var(--button-text, #052e16)',
+                                                    border: 'none',
+                                                    borderRadius: '6px',
+                                                    fontWeight: 600,
+                                                    cursor: 'pointer',
+                                                    display: 'flex',
+                                                    alignItems: 'center',
+                                                    gap: '6px',
+                                                    flexShrink: 0,
+                                                }}
+                                            >
+                                                <FontAwesomeIcon icon={copiedFeedUrl ? faCheck : faCopy} />
+                                                {copiedFeedUrl ? 'Copied' : 'Copy'}
+                                            </button>
+                                        </div>
+                                    </>
+                                ) : (
+                                    <>
+                                        <p className="section-desc">
+                                            Stream your AI audio overviews directly in Apple Podcasts, Pocket Casts, or Overcast with a private RSS feed.
+                                        </p>
                                         <button
-                                            onClick={() => {
-                                                if (podcastFeedUrl) {
-                                                    navigator.clipboard.writeText(podcastFeedUrl);
-                                                }
-                                            }}
-                                            disabled={!podcastFeedUrl}
-                                            style={{
-                                                padding: '8px 16px',
-                                                background: 'var(--primary-color)',
-                                                color: '#fff',
-                                                border: 'none',
-                                                borderRadius: '6px',
-                                                cursor: 'pointer',
-                                                display: 'flex',
-                                                alignItems: 'center',
-                                                gap: '8px'
-                                            }}
+                                            className="manage-account-button"
+                                            onClick={() => navigate('/pricing')}
                                         >
-                                            <FontAwesomeIcon icon={faCopy} /> Copy
+                                            <FontAwesomeIcon icon={faGem} />
+                                            <span>Upgrade to Pro</span>
                                         </button>
-                                    </div>
-                                </div>
-                            )}
+                                    </>
+                                )}
+                            </div>
                         </div>
                     </div>
                 )}

@@ -51,6 +51,25 @@
         opacity: 0.5;
     }
 
+    .card-reading-progress {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: 3px;
+        background: rgba(var(--primary-color-rgb, 22, 163, 74), 0.14);
+        border-bottom-left-radius: 11px;
+        border-bottom-right-radius: 11px;
+        overflow: hidden;
+        pointer-events: none;
+
+        &__fill {
+            height: 100%;
+            background: var(--primary-color);
+            transition: width 0.3s ease;
+        }
+    }
+
     .favorite-indicator {
         position: absolute;
         top: -6px;

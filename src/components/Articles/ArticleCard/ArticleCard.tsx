@@ -7,6 +7,7 @@ import { faArchive, faTrash, faEllipsisV, faFolderPlus, faPlus, faExternalLinkAl
 import BookmarkLeafIcon from '../../Common/LaterLeafLogo/BookmarkLeafIcon';
 import CollectionSelector from '../../Collections/CollectionSelector/CollectionSelector';
 import { extractUrlMetadata, getDomainColor } from '../../../utils/urlMetadata';
+import { getReadingProgress } from '../../../utils/readingProgress';
 import type { ArticleCardProps } from '../../../interfaces/props/article-card-props';
 
 const ArticleCard: React.FC<ArticleCardProps> = ({
@@ -28,6 +29,7 @@ const ArticleCard: React.FC<ArticleCardProps> = ({
     const [showCollectionSelector, setShowCollectionSelector] = useState(false);
     const hasCoverImage = Boolean(ogImage || imageUrl);
     const currentBookmarkState = isBookmarked;
+    const savedProgress = getReadingProgress(id)?.progress ?? 0;
 
     // Only celebrate a favorite once its confirmed state arrives from the library.
     useEffect(() => {
@@ -285,6 +287,16 @@ const ArticleCard: React.FC<ArticleCardProps> = ({
                         </>
                     )}
                 </div>
+
+                {savedProgress > 2 && (
+                    <div
+                        className="card-reading-progress"
+                        title={`${savedProgress}% read`}
+                        aria-label={`${savedProgress}% read`}
+                    >
+                        <div className="card-reading-progress__fill" style={{ width: `${savedProgress}%` }} />
+                    </div>
+                )}
             </motion.div>
 
             {!isPastedText && <CollectionSelector

@@ -148,7 +148,13 @@ const FeedsPage: React.FC = () => {
                     'Content-Type': 'application/json',
                     'Authorization': `Bearer ${token}`,
                 },
-                body: JSON.stringify({ url: article.url }),
+                body: JSON.stringify({
+                    url: article.url,
+                    fallbackTitle: article.title,
+                    fallbackDescription: article.ogDescription || article.excerpt,
+                    fallbackContentHtml: article.contentHtml,
+                    fallbackImageUrl: article.ogImage || article.imageUrl,
+                }),
             });
             const data = await response.json().catch(() => ({}));
             if (!response.ok) {

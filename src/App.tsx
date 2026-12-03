@@ -1,43 +1,47 @@
+import { lazy, Suspense } from 'react';
 import './App.scss';
 import Header from './components/Navigation/Header/Header';
 import Footer from './components/Footer/Footer';
 import ArticleList from './components/Articles/ArticleList/ArticleList';
 import { Show } from "@clerk/react";
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
-import ArticleReader from './components/Articles/ArticleReader/ArticleReader';
-import ArchivedArticles from './components/Articles/ArchivedArticles/ArchivedArticles';
 import { SearchProvider } from './providers/searchProvider';
-import BookmarkedArticles from './components/Articles/BookmarkedArticles/BookmarkedArticles';
-import CollectionsList from './components/Collections/CollectionsList/CollectionsList';
-import CollectionView from './components/Collections/CollectionView/CollectionView';
 import { CollectionAnimationProvider } from './context/collectionAnimationContext';
 import { ToastProvider } from './context/toastContext';
 import { AudioProvider } from './context/audioContext';
-import AboutPage from './components/Pages/StaticPages/AboutPage/AboutPage';
-import ContactPage from './components/Pages/StaticPages/ContactPage/ContactPage';
-import PrivacyPage from './components/Pages/StaticPages/PrivacyPage/PrivacyPage';
-import TermsPage from './components/Pages/StaticPages/TermsPage/TermsPage';
-import FAQPage from './components/Pages/StaticPages/FAQPage/FAQPage';
-import ReportAbusePage from './components/Pages/StaticPages/ReportAbusePage';
-import ExportPage from './components/Pages/ExportPage/ExportPage';
-import DiscoverPage from './components/Pages/DiscoverPage/DiscoverPage';
-import FeedsPage from './components/Pages/FeedsPage/FeedsPage';
-import ImportPage from './components/Pages/ImportPage/ImportPage';
-import BulkImporter from './components/Developer/BulkImporter/BulkImporter';
-import AIPlayground from './components/Developer/AIPlayground/AIPlayground';
 import { useTheme } from './hooks/useTheme';
 import HeroPage from './components/Pages/HeroPage/HeroPage';
-import PricingPage from './components/Pages/PricingPage/PricingPage';
-import BillingReturnPage from './components/Pages/BillingReturnPage/BillingReturnPage';
-import Settings from './components/Pages/Settings/Settings';
-import AdminPage from './components/Admin/AdminPage/AdminPage';
-import ResearchPage from './components/Pages/ResearchPage/ResearchPage';
 import AnalyticsProvider from './providers/AnalyticsProvider';
 import CommandPalette from './components/CommandPalette/CommandPalette';
 import KeyboardShortcuts from './components/CommandPalette/KeyboardShortcuts';
 import GlobalCommands from './components/CommandPalette/GlobalCommands';
 import { CommandProvider } from './context/commandContext';
 import GlobalAudioPlayer from './components/Audio/GlobalAudioPlayer/GlobalAudioPlayer';
+import LoadingSpinner from './components/Common/LoadingSpinner/LoadingSpinner';
+
+// Route-level code splitting for secondary and heavy views
+const ArticleReader = lazy(() => import('./components/Articles/ArticleReader/ArticleReader'));
+const ArchivedArticles = lazy(() => import('./components/Articles/ArchivedArticles/ArchivedArticles'));
+const BookmarkedArticles = lazy(() => import('./components/Articles/BookmarkedArticles/BookmarkedArticles'));
+const CollectionsList = lazy(() => import('./components/Collections/CollectionsList/CollectionsList'));
+const CollectionView = lazy(() => import('./components/Collections/CollectionView/CollectionView'));
+const AboutPage = lazy(() => import('./components/Pages/StaticPages/AboutPage/AboutPage'));
+const ContactPage = lazy(() => import('./components/Pages/StaticPages/ContactPage/ContactPage'));
+const PrivacyPage = lazy(() => import('./components/Pages/StaticPages/PrivacyPage/PrivacyPage'));
+const TermsPage = lazy(() => import('./components/Pages/StaticPages/TermsPage/TermsPage'));
+const FAQPage = lazy(() => import('./components/Pages/StaticPages/FAQPage/FAQPage'));
+const ReportAbusePage = lazy(() => import('./components/Pages/StaticPages/ReportAbusePage'));
+const ExportPage = lazy(() => import('./components/Pages/ExportPage/ExportPage'));
+const DiscoverPage = lazy(() => import('./components/Pages/DiscoverPage/DiscoverPage'));
+const FeedsPage = lazy(() => import('./components/Pages/FeedsPage/FeedsPage'));
+const ImportPage = lazy(() => import('./components/Pages/ImportPage/ImportPage'));
+const BulkImporter = lazy(() => import('./components/Developer/BulkImporter/BulkImporter'));
+const AIPlayground = lazy(() => import('./components/Developer/AIPlayground/AIPlayground'));
+const PricingPage = lazy(() => import('./components/Pages/PricingPage/PricingPage'));
+const BillingReturnPage = lazy(() => import('./components/Pages/BillingReturnPage/BillingReturnPage'));
+const Settings = lazy(() => import('./components/Pages/Settings/Settings'));
+const AdminPage = lazy(() => import('./components/Admin/AdminPage/AdminPage'));
+const ResearchPage = lazy(() => import('./components/Pages/ResearchPage/ResearchPage'));
 
 function App() {
   const { theme } = useTheme();
@@ -58,6 +62,7 @@ function App() {
                       <Header />
                       <main className="main-content">
                         <div className="content-container">
+                          <Suspense fallback={<LoadingSpinner size="medium" label="Loading..." />}>
                           <Routes>
                             <Route path="/about" element={<AboutPage />} />
                             <Route path="/contact" element={<ContactPage />} />
@@ -94,6 +99,7 @@ function App() {
                                 </Show>
                             </>} />
                           </Routes>
+                          </Suspense>
                         </div>
                       </main>
                       <Footer />

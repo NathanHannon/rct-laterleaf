@@ -18,6 +18,7 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faBookmark as faBookmarkSolid, faHeart as faHeartSolid, faArchive, faTrash, faRotateRight, faFolderPlus, faEllipsisV, faClock, faStarHalfStroke, faPodcast, faHeadphones, faLanguage, faCheck, faCloudArrowDown, faCloud, faComments } from '@fortawesome/free-solid-svg-icons';
 import { faBookmark as faBookmarkRegular, faHeart as faHeartRegular } from '@fortawesome/free-regular-svg-icons';
 import BookmarkLeafIcon from '../../Common/LaterLeafLogo/BookmarkLeafIcon';
+import { getReadingProgress, saveReadingProgress } from '../../../utils/readingProgress';
 import { hasProAccess } from '../../../utils/tierUtils';
 import { useUserStatus } from '../../../hooks/useUserStatus';
 import { useReadingPreferences } from '../../../hooks/useReadingPreferences';
@@ -184,8 +185,23 @@ const ArticleReader = () => {
         ? Math.ceil(article.content.replace(/<[^>]*>/g, '').split(/\s+/).filter(word => word.length > 0).length / 225)
         : 0);
 
-    // Handle scroll for reading progress
+    // Restore saved reading position once when the article renders
+    const hasRestoredScrollRef = useRef<string | null>(null);
     useEffect(() => {
+        if (!article?.id || hasRestoredScrollRef.current === article.id) return;
+        hasRestoredScrollRef.current = article.id;
+        const saved = getReadingProgress(article.id);
+        if (saved && saved.progress >= 3 && saved.progress <= 96 && saved.scrollY > 0) {
+            requestAnimationFrame(() => {
+                window.scrollTo({ top: saved.scrollY, behavior: 'auto' });
+                setReadingProgress(saved.progress);
+            });
+        }
+    }, [article]);
+
+    // Handle scroll for reading progress & debounced persistence
+    useEffect(() => {
+        let saveTimer: ReturnType<typeof setTimeout> | null = null;
         const handleScroll = () => {
             if (!contentRef.current) return;
 
@@ -201,10 +217,20 @@ const ArticleReader = () => {
             const progress = scrollableDistance > 0 ? Math.min(100, (scrollProgress / scrollableDistance) * 100) : 0;
 
             setReadingProgress(progress);
+
+            if (article?.id) {
+                if (saveTimer) clearTimeout(saveTimer);
+                saveTimer = setTimeout(() => {
+                    saveReadingProgress(article.id, progress, scrollTop);
+                }, 350);
+            }
         };
 
-        window.addEventListener('scroll', handleScroll);
-        return () => window.removeEventListener('scroll', handleScroll);
+        window.addEventListener('scroll', handleScroll, { passive: true });
+        return () => {
+            window.removeEventListener('scroll', handleScroll);
+            if (saveTimer) clearTimeout(saveTimer);
+        };
     }, [article]);
 
     // Close menus on scroll to update UI cleanly

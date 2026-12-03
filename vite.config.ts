@@ -31,6 +31,41 @@ export default defineConfig({
         globPatterns: ['**/*.{js,css,html,ico,png,svg}'],
         navigateFallback: 'index.html',
         navigateFallbackDenylist: [/^\/api\//],
+        runtimeCaching: [
+          {
+            // Cache article list & individual article GET responses for offline reading
+            urlPattern: ({ url, request }) =>
+              request.method === 'GET' && /^\/api\/v\d+\/articles(\/[^/]+)?$/.test(url.pathname),
+            handler: 'NetworkFirst',
+            options: {
+              cacheName: 'laterleaf-articles-offline',
+              networkTimeoutSeconds: 4,
+              expiration: {
+                maxEntries: 150,
+                maxAgeSeconds: 60 * 60 * 24 * 14, // 14 days
+              },
+              cacheableResponse: {
+                statuses: [0, 200],
+              },
+            },
+          },
+          {
+            // Cache curated discover articles for quick offline/spotty loads
+            urlPattern: ({ url, request }) =>
+              request.method === 'GET' && /^\/api\/v\d+\/curated-articles/.test(url.pathname),
+            handler: 'StaleWhileRevalidate',
+            options: {
+              cacheName: 'laterleaf-curated-cache',
+              expiration: {
+                maxEntries: 20,
+                maxAgeSeconds: 60 * 60 * 24, // 24 hours
+              },
+              cacheableResponse: {
+                statuses: [0, 200],
+              },
+            },
+          },
+        ],
       },
       devOptions: {
         enabled: true

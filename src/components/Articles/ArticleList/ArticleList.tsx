@@ -1,8 +1,8 @@
 import { apiUrl } from '../../../constants/api';
-import { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
+import { useState, useEffect, useRef } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faGrip, faList } from '@fortawesome/free-solid-svg-icons';
+import { faGrip, faList, faShuffle, faClock } from '@fortawesome/free-solid-svg-icons';
 import { useAuth } from '@clerk/react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSearch } from '../../../hooks/searchHook';
@@ -20,7 +20,30 @@ import { useToastContext } from '../../../context/toastContextUtils';
 import { TIP_STORAGE_KEYS, getKeyboardShortcutLabel, hasSeenTip, markTipSeen, notificationTips } from '../../../constants/notificationTips';
 import './ArticleList.scss';
 
+type ReadingTimeFilter = 'all' | 'quick' | 'medium' | 'deep';
+
+function estimateReadingTime(article: Article): number | null {
+    if (typeof article.readingTime === 'number' && article.readingTime > 0) {
+        return article.readingTime;
+    }
+    if (article.content) {
+        const words = article.content.trim().split(/\s+/).filter(Boolean).length;
+        if (words > 0) return Math.max(1, Math.round(words / 220));
+    }
+    return null;
+}
+
+function matchesTimeBudget(article: Article, filter: ReadingTimeFilter): boolean {
+    if (filter === 'all') return true;
+    const mins = estimateReadingTime(article);
+    if (mins === null) return false;
+    if (filter === 'quick') return mins <= 5;
+    if (filter === 'medium') return mins > 5 && mins <= 15;
+    return mins > 15;
+}
+
 const ArticleList = () => {
+    const navigate = useNavigate();
     const { getToken, isLoaded, isSignedIn, userId } = useAuth();
     const { searchTerm, setSearchTerm, searchMode } = useSearch();
     const queryClient = useQueryClient();
@@ -30,6 +53,8 @@ const ArticleList = () => {
     const isSearchSettling = searchTerm.trim() !== debouncedSearchTerm;
     const actionMutation = useArticleActions();
     const [deletingId, setDeletingId] = useState<string | null>(null);
+    const [focusedIndex, setFocusedIndex] = useState<number>(-1);
+    const cardRefs = useRef<(HTMLDivElement | null)[]>([]);
 
     const { data: articles = [], isLoading, isFetching, isError, refetch } = useQuery({
         queryKey: ['articles', 'library', userId, debouncedSearchTerm, searchMode],
@@ -60,6 +85,7 @@ const ArticleList = () => {
         const saved = localStorage.getItem('articleViewMode');
         return saved === 'list' ? 'list' : 'grid';
     });
+    const [timeFilter, setTimeFilter] = useState<ReadingTimeFilter>('all');
     const { showInfo } = useToastContext();
 
     const handleViewModeChange = (mode: 'grid' | 'list') => {
@@ -99,10 +125,81 @@ const ArticleList = () => {
         actionMutation.mutate({ articleId: deletingId, action: 'delete' }, { onSuccess: () => setDeletingId(null) });
     };
 
+    const allActiveArticles = sortArticles(articles.filter(article => article.id && !article.isArchived), sortBy);
+    const sortedArticles = allActiveArticles.filter(article => matchesTimeBudget(article, timeFilter));
+
+    const handleSurpriseMe = () => {
+        const pool = sortedArticles.length > 0 ? sortedArticles : allActiveArticles;
+        if (pool.length === 0) return;
+        const pick = pool[Math.floor(Math.random() * pool.length)];
+        if (pick.isUrlOnly && pick.url) {
+            window.open(pick.url, '_blank', 'noopener,noreferrer');
+        } else if (pick.id) {
+            navigate(`/article/${pick.id}`);
+        }
+    };
+
+    // Keyboard-first library triage: j/k to navigate, b to bookmark, e to archive, Enter to open
+    useEffect(() => {
+        if (deletingId !== null || sortedArticles.length === 0) return;
+
+        const handleKeyDown = (e: KeyboardEvent) => {
+            if (e.metaKey || e.ctrlKey || e.altKey) return;
+            const target = e.target as HTMLElement | null;
+            if (
+                target &&
+                (target.tagName === 'INPUT' ||
+                    target.tagName === 'TEXTAREA' ||
+                    target.tagName === 'SELECT' ||
+                    target.isContentEditable)
+            ) {
+                return;
+            }
+
+            if (e.key === 'j' || e.key === 'ArrowDown') {
+                e.preventDefault();
+                setFocusedIndex((prev) => {
+                    const next = Math.min(prev + 1, sortedArticles.length - 1);
+                    cardRefs.current[next]?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                    return next;
+                });
+            } else if (e.key === 'k' || e.key === 'ArrowUp') {
+                e.preventDefault();
+                setFocusedIndex((prev) => {
+                    const next = prev <= 0 ? 0 : prev - 1;
+                    cardRefs.current[next]?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                    return next;
+                });
+            } else if (e.key === 'Escape' && focusedIndex >= 0) {
+                setFocusedIndex(-1);
+            } else if (focusedIndex >= 0 && focusedIndex < sortedArticles.length) {
+                const current = sortedArticles[focusedIndex];
+                if (!current?.id) return;
+
+                if (e.key === 'b') {
+                    e.preventDefault();
+                    actionMutation.mutate({ articleId: current.id, action: 'bookmark' });
+                } else if (e.key === 'e') {
+                    e.preventDefault();
+                    actionMutation.mutate({ articleId: current.id, action: 'archive' });
+                } else if (e.key === 'Enter') {
+                    e.preventDefault();
+                    if (current.isUrlOnly && current.url) {
+                        window.open(current.url, '_blank', 'noopener,noreferrer');
+                    } else {
+                        navigate(`/article/${current.id}`);
+                    }
+                }
+            }
+        };
+
+        window.addEventListener('keydown', handleKeyDown);
+        return () => window.removeEventListener('keydown', handleKeyDown);
+    }, [sortedArticles, focusedIndex, deletingId, actionMutation, navigate]);
+
     if (!isLoaded) return <LoadingSpinner size="large" label="Loading your library..." />;
     if (!isSignedIn) return <p>Please sign in to see your library.</p>;
 
-    const sortedArticles = sortArticles(articles.filter(article => article.id && !article.isArchived), sortBy);
     const busy = isLoading || isSearchSettling;
     const canShowEmpty = !busy && !isError && sortedArticles.length === 0;
 
@@ -149,7 +246,54 @@ const ArticleList = () => {
                 ? <section className="library-state" role="status"><p className="library-eyebrow">No matches this time</p><h2>No articles found for “{debouncedSearchTerm}”.</h2><p>Try a title, an author, or a different word from the article.</p><button onClick={() => setSearchTerm('')}>Clear search</button></section>
                 : <section className="library-state library-state--welcome"><span className="library-leaf" aria-hidden="true">❧</span><p className="library-eyebrow">Your reading starts here</p><h2>Start with something that caught your eye.</h2><p>Paste an article link above. Then open it for a quiet read, or start with the key points.</p><button onClick={() => document.getElementById('save-article-url')?.focus()}>Save your first article <span aria-hidden="true">↑</span></button><ol className="library-first-steps"><li><strong>01 / Save</strong><span>Give a good article a home.</span></li><li><strong>02 / Read</strong><span>Make a moment for the full story.</span></li><li><strong>03 / Return</strong><span>Favorite it or add it to a collection.</span></li></ol><Link to="/import">Already have a reading list? Import your articles</Link></section>
             )}
-            {!busy && !isShortSearch && sortedArticles.length > 0 && <><p className="library-results" role="status">{sortedArticles.length} {isSearch ? (sortedArticles.length === 1 ? 'result' : 'results') : (sortedArticles.length === 1 ? 'article' : 'articles')}{isFetching ? ' · Updating…' : ''}</p><div className={`article-grid ${viewMode === 'list' ? 'article-grid--list' : ''}`}>{sortedArticles.map(article => <ArticleCard key={article.id} article={article} onDelete={setDeletingId} onArchive={(articleId) => actionMutation.mutate({ articleId, action: 'archive' })} onToggleBookmark={(articleId) => actionMutation.mutate({ articleId, action: 'bookmark' })} isActionPending={actionMutation.isPending} />)}</div></>}
+            {!busy && !isShortSearch && allActiveArticles.length > 0 && (
+                <div className="time-budget-bar" role="group" aria-label="Filter by reading time">
+                    <div className="time-budget-pills">
+                        <span className="time-budget-label">
+                            <FontAwesomeIcon icon={faClock} />
+                            <span>Time:</span>
+                        </span>
+                        {([
+                            { id: 'all', label: 'All' },
+                            { id: 'quick', label: 'Quick · ≤ 5m' },
+                            { id: 'medium', label: 'Medium · 6–15m' },
+                            { id: 'deep', label: 'Deep · 15m+' },
+                        ] as const).map((pill) => (
+                            <button
+                                key={pill.id}
+                                type="button"
+                                className={`time-pill ${timeFilter === pill.id ? 'active' : ''}`}
+                                aria-pressed={timeFilter === pill.id}
+                                onClick={() => {
+                                    setTimeFilter(pill.id);
+                                    setFocusedIndex(-1);
+                                }}
+                            >
+                                {pill.label}
+                            </button>
+                        ))}
+                    </div>
+                    <button
+                        type="button"
+                        className="surprise-me-btn"
+                        onClick={handleSurpriseMe}
+                        disabled={sortedArticles.length === 0}
+                        title="Open a random article matching this reading time"
+                    >
+                        <FontAwesomeIcon icon={faShuffle} />
+                        <span>Pick one for me</span>
+                    </button>
+                </div>
+            )}
+            {!busy && !isShortSearch && allActiveArticles.length > 0 && sortedArticles.length === 0 && (
+                <section className="library-state" role="status">
+                    <p className="library-eyebrow">No matches for this time budget</p>
+                    <h2>No articles fit that reading window.</h2>
+                    <p>Try another time filter or view your full library.</p>
+                    <button onClick={() => setTimeFilter('all')}>Show all articles</button>
+                </section>
+            )}
+            {!busy && !isShortSearch && sortedArticles.length > 0 && <><p className="library-results" role="status">{sortedArticles.length} {isSearch ? (sortedArticles.length === 1 ? 'result' : 'results') : (sortedArticles.length === 1 ? 'article' : 'articles')}{isFetching ? ' · Updating…' : ''}<span className="keyboard-triage-hint" aria-hidden="true"> · j/k navigate · b bookmark · e archive</span></p><div className={`article-grid ${viewMode === 'list' ? 'article-grid--list' : ''}`}>{sortedArticles.map((article, index) => <div key={article.id} ref={(el) => { cardRefs.current[index] = el; }} className={`article-card-slot ${focusedIndex === index ? 'article-card-slot--focused' : ''}`}><ArticleCard article={article} onDelete={setDeletingId} onArchive={(articleId) => actionMutation.mutate({ articleId, action: 'archive' })} onToggleBookmark={(articleId) => actionMutation.mutate({ articleId, action: 'bookmark' })} isActionPending={actionMutation.isPending} /></div>)}</div></>}
             <ConfirmationDialog isOpen={deletingId !== null} title="Delete article?" message="This removes the article from your library. This action cannot be undone." confirmText={actionMutation.isPending ? 'Deleting…' : 'Delete article'} variant="danger" isPending={actionMutation.isPending} onConfirm={confirmDelete} onCancel={() => setDeletingId(null)} />
         </div>
     );
