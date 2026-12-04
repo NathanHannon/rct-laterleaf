@@ -9,7 +9,9 @@ import {
     faPause,
     faBookOpen,
     faHeadphones,
-    faBrain
+    faBrain,
+    faRss,
+    faKeyboard
 } from '@fortawesome/free-solid-svg-icons';
 import './HelpModal.scss';
 
@@ -23,21 +25,33 @@ const WELCOME_AUDIO_URL = 'https://pub-b40f193b840d468fbddd1218629f7460.r2.dev/p
 const SLIDES = [
     {
         title: "Build a Library, Not a Backlog",
-        text: "Stop hoarding tabs. Detailed summaries, auto-tagging, and semantic search turn your saved articles into a permanent knowledge base.",
+        text: "Filter by reading time (Quick, Medium, Deep Dive) or hit 'Pick one for me'. LaterLeaf remembers your scroll position and caches articles for offline reading.",
         icon: faBookOpen,
-        color: "linear-gradient(135deg, #4a90e2, #007aff)"
+        color: "linear-gradient(135deg, #15803d, #22c55e)"
     },
     {
-        title: "Listen to Knowledge",
-        text: "Don't just listen to a robot reading text. Generate conversational AI podcasts that discuss the articles for you.",
+        title: "Listen Anywhere",
+        text: "Generate AI audio overviews or a Pro Morning Briefing stitching together your newest reads—and subscribe in Apple Podcasts or Pocket Casts via your Private Podcast Feed in Settings.",
         icon: faHeadphones,
         color: "linear-gradient(135deg, #0f766e, #0d9488)"
     },
     {
-        title: "Organize Your Mind",
-        text: "Use AI to find connections between what you read today and what you saved last year.",
+        title: "Synthesize & Remember",
+        text: "Highlight passages to resurface them later and copy them as Markdown for Obsidian or Notion. Pro users can synthesize entire Collections into structured research briefs.",
         icon: faBrain,
         color: "linear-gradient(135deg, #9b51e0, #7b1fa2)"
+    },
+    {
+        title: "Capture From Everywhere",
+        text: "Save articles in one click with the LaterLeaf browser extension, follow your favorite RSS feeds, or discover curated reads from around the web.",
+        icon: faRss,
+        color: "linear-gradient(135deg, #2563eb, #0284c7)"
+    },
+    {
+        title: "Fly Through Your Queue",
+        text: "Press ⌘K / Ctrl+K anywhere for the Command Palette. In your Library, use J / K to move between cards, B to bookmark, E to archive, and Enter to read.",
+        icon: faKeyboard,
+        color: "linear-gradient(135deg, #334155, #0f172a)"
     }
 ];
 

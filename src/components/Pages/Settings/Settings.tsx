@@ -8,7 +8,8 @@ import { useUserStatus } from '../../../hooks/useUserStatus';
 import { useReadingPreferences } from '../../../hooks/useReadingPreferences';
 import { useTheme } from '../../../hooks/useTheme';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faCopy, faPodcast, faGem, faCoins, faCheckCircle, faTimesCircle, faUserShield, faWaveSquare, faBook, faCheck, faSwatchbook, faSun, faMoon, faDesktop, faPalette, faKeyboard } from '@fortawesome/free-solid-svg-icons';
+import { faCopy, faPodcast, faGem, faCoins, faCheckCircle, faTimesCircle, faUserShield, faWaveSquare, faBook, faCheck, faSwatchbook, faSun, faMoon, faDesktop, faPalette, faKeyboard, faWandMagicSparkles, faSpinner } from '@fortawesome/free-solid-svg-icons';
+import { useToast } from '../../../context/toastContext';
 import { OfflineModelSettings } from './OfflineModelSettings';
 import './Settings.scss';
 
@@ -21,10 +22,12 @@ const Settings = () => {
     const { appearance, setAppearance, theme, setTheme, activeAppearance } = useTheme();
     const { readingFont, readingTheme, setReadingFont, setReadingTheme, fontOptions } = useReadingPreferences();
 
+    const { showSuccess, showError } = useToast();
     const [activeTab, setActiveTab] = useState('account');
     const [podcastFeedUrl, setPodcastFeedUrl] = useState('');
     const [podcastEpisodeCount, setPodcastEpisodeCount] = useState<number | null>(null);
     const [copiedFeedUrl, setCopiedFeedUrl] = useState(false);
+    const [isGeneratingBriefing, setIsGeneratingBriefing] = useState(false);
     const [showWaveform, setShowWaveform] = useState(() => {
         const saved = localStorage.getItem('laterleaf_show_waveform');
         return saved !== null ? JSON.parse(saved) : true;
@@ -82,6 +85,31 @@ const Settings = () => {
             isCancelled = true;
         };
     }, [getToken, isPro]);
+
+    const handleGenerateBriefing = async () => {
+        if (isGeneratingBriefing) return;
+        setIsGeneratingBriefing(true);
+        try {
+            const token = await getToken();
+            const response = await fetch(apiUrl('/podcasts/me/briefing'), {
+                method: 'POST',
+                headers: { Authorization: `Bearer ${token}` },
+            });
+            const data = await response.json().catch(() => ({}));
+            if (!response.ok) {
+                throw new Error(data.message || 'Could not generate Morning Briefing.');
+            }
+            setPodcastEpisodeCount((prev) => (prev !== null ? prev + 1 : 1));
+            showSuccess(
+                'Morning Briefing Ready!',
+                `"${data.title}" (${data.articleCount} stories) has been added to your library and podcast feed.`,
+            );
+        } catch (err) {
+            showError('Briefing Failed', (err as Error).message || 'Could not generate Morning Briefing.');
+        } finally {
+            setIsGeneratingBriefing(false);
+        }
+    };
 
     const currentFontOption = fontOptions.find(f => f.id === readingFont) || fontOptions[0];
 
@@ -190,27 +218,35 @@ const Settings = () => {
                                 <div className="features-list grid-layout combined-features-list">
                                     <div className="feature-item">
                                         <FontAwesomeIcon icon={faCheckCircle} className="text-success" />
-                                        <span>Unlimited Bookmarks</span>
+                                        <span>Unlimited Bookmarks &amp; Offline Reader</span>
                                     </div>
                                     <div className="feature-item">
                                         <FontAwesomeIcon icon={faCheckCircle} className="text-success" />
-                                        <span>Reader Mode</span>
+                                        <span>Highlights &amp; Markdown Export</span>
                                     </div>
                                     <div className="feature-item">
                                         <FontAwesomeIcon icon={faCheckCircle} className="text-success" />
-                                        <span>Semantic Search</span>
+                                        <span>Semantic Search &amp; Time Filters</span>
+                                    </div>
+                                    <div className="feature-item">
+                                        <FontAwesomeIcon icon={faCheckCircle} className="text-success" />
+                                        <span>Browser Extension &amp; RSS Feeds</span>
                                     </div>
                                     <div className="feature-item">
                                         <FontAwesomeIcon icon={isPro ? faCheckCircle : faTimesCircle} className={isPro ? "text-success" : "text-muted"} />
-                                        <span>AI Summaries {isPro && <span className="pro-badge">Pro</span>}</span>
+                                        <span>Unlimited AI Summaries <span className="pro-badge">Pro</span></span>
                                     </div>
                                     <div className="feature-item">
                                         <FontAwesomeIcon icon={isPro ? faCheckCircle : faTimesCircle} className={isPro ? "text-success" : "text-muted"} />
-                                        <span>Podcast Generation {isPro && <span className="pro-badge">Pro</span>}</span>
+                                        <span>Private Podcast &amp; Morning Briefing <span className="pro-badge">Pro</span></span>
                                     </div>
                                     <div className="feature-item">
                                         <FontAwesomeIcon icon={isPro ? faCheckCircle : faTimesCircle} className={isPro ? "text-success" : "text-muted"} />
-                                        <span>Article Chat {isPro && <span className="pro-badge">Pro</span>}</span>
+                                        <span>Collection Synthesis Briefs <span className="pro-badge">Pro</span></span>
+                                    </div>
+                                    <div className="feature-item">
+                                        <FontAwesomeIcon icon={isPro ? faCheckCircle : faTimesCircle} className={isPro ? "text-success" : "text-muted"} />
+                                        <span>Article Chat &amp; Research <span className="pro-badge">Pro</span></span>
                                     </div>
                                 </div>
                             </div>
@@ -300,6 +336,18 @@ const Settings = () => {
                                                 {copiedFeedUrl ? 'Copied' : 'Copy'}
                                             </button>
                                         </div>
+                                        <button
+                                            className="manage-account-button"
+                                            onClick={() => { void handleGenerateBriefing(); }}
+                                            disabled={isGeneratingBriefing}
+                                            style={{ marginTop: '12px' }}
+                                        >
+                                            <FontAwesomeIcon
+                                                icon={isGeneratingBriefing ? faSpinner : faWandMagicSparkles}
+                                                spin={isGeneratingBriefing}
+                                            />
+                                            <span>{isGeneratingBriefing ? 'Generating Morning Briefing…' : 'Generate Morning Briefing'}</span>
+                                        </button>
                                     </>
                                 ) : (
                                     <>
