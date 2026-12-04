@@ -10,7 +10,7 @@ import {
     faBookOpen,
     faHeadphones,
     faBrain,
-    faRss,
+    faEnvelope,
     faKeyboard
 } from '@fortawesome/free-solid-svg-icons';
 import './HelpModal.scss';
@@ -21,6 +21,7 @@ interface HelpModalProps {
 }
 
 const WELCOME_AUDIO_URL = 'https://pub-b40f193b840d468fbddd1218629f7460.r2.dev/podcasts/sample/sample.m4a';
+const NEWSLETTER_INBOX_ENABLED = import.meta.env.VITE_NEWSLETTER_INBOX_ENABLED === 'true';
 
 const SLIDES = [
     {
@@ -43,8 +44,10 @@ const SLIDES = [
     },
     {
         title: "Capture From Everywhere",
-        text: "Save articles in one click with the LaterLeaf browser extension, follow your favorite RSS feeds, or discover curated reads from around the web.",
-        icon: faRss,
+        text: NEWSLETTER_INBOX_ENABLED
+            ? "Save articles in one click with the LaterLeaf browser extension, follow RSS feeds, or forward newsletters straight to your personal @in.laterleaf.com address in Settings."
+            : "Save articles in one click with the LaterLeaf browser extension, follow your favorite RSS feeds, or paste any URL or text straight into your library.",
+        icon: faEnvelope,
         color: "linear-gradient(135deg, #2563eb, #0284c7)"
     },
     {

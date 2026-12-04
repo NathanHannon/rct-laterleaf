@@ -8,7 +8,7 @@ import { useUserStatus } from '../../../hooks/useUserStatus';
 import { useReadingPreferences } from '../../../hooks/useReadingPreferences';
 import { useTheme } from '../../../hooks/useTheme';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faCopy, faPodcast, faGem, faCoins, faCheckCircle, faTimesCircle, faUserShield, faWaveSquare, faBook, faCheck, faSwatchbook, faSun, faMoon, faDesktop, faPalette, faKeyboard, faWandMagicSparkles, faSpinner } from '@fortawesome/free-solid-svg-icons';
+import { faCopy, faPodcast, faGem, faCoins, faCheckCircle, faTimesCircle, faUserShield, faWaveSquare, faBook, faCheck, faSwatchbook, faSun, faMoon, faDesktop, faPalette, faKeyboard, faEnvelope, faWandMagicSparkles, faSpinner } from '@fortawesome/free-solid-svg-icons';
 import { useToast } from '../../../context/toastContext';
 import { OfflineModelSettings } from './OfflineModelSettings';
 import './Settings.scss';
@@ -28,6 +28,12 @@ const Settings = () => {
     const [podcastEpisodeCount, setPodcastEpisodeCount] = useState<number | null>(null);
     const [copiedFeedUrl, setCopiedFeedUrl] = useState(false);
     const [isGeneratingBriefing, setIsGeneratingBriefing] = useState(false);
+    const [newsletterInfo, setNewsletterInfo] = useState<{
+        address: string;
+        weeklyUsed: number;
+        weeklyLimit: number | null;
+    } | null>(null);
+    const [copiedNewsletter, setCopiedNewsletter] = useState(false);
     const [showWaveform, setShowWaveform] = useState(() => {
         const saved = localStorage.getItem('laterleaf_show_waveform');
         return saved !== null ? JSON.parse(saved) : true;
@@ -85,6 +91,34 @@ const Settings = () => {
             isCancelled = true;
         };
     }, [getToken, isPro]);
+
+    const NEWSLETTER_INBOX_ENABLED = import.meta.env.VITE_NEWSLETTER_INBOX_ENABLED === 'true';
+
+    useEffect(() => {
+        if (!NEWSLETTER_INBOX_ENABLED) return;
+        let isCancelled = false;
+        const loadNewsletterAddress = async () => {
+            try {
+                const token = await getToken();
+                const response = await fetch(apiUrl('/webhooks/newsletter/address'), {
+                    headers: { Authorization: `Bearer ${token}` },
+                });
+                if (!response.ok) return;
+                const data = await response.json();
+                if (!isCancelled && data?.address) {
+                    setNewsletterInfo({
+                        address: data.address,
+                        weeklyUsed: data.weeklyUsed ?? 0,
+                        weeklyLimit: data.weeklyLimit ?? null,
+                    });
+                }
+            } catch {
+                // Non-critical
+            }
+        };
+        void loadNewsletterAddress();
+        return () => { isCancelled = true; };
+    }, [getToken]);
 
     const handleGenerateBriefing = async () => {
         if (isGeneratingBriefing) return;
@@ -228,10 +262,14 @@ const Settings = () => {
                                         <FontAwesomeIcon icon={faCheckCircle} className="text-success" />
                                         <span>Semantic Search &amp; Time Filters</span>
                                     </div>
-                                    <div className="feature-item">
-                                        <FontAwesomeIcon icon={faCheckCircle} className="text-success" />
-                                        <span>Browser Extension &amp; RSS Feeds</span>
-                                    </div>
+                                    {NEWSLETTER_INBOX_ENABLED && (
+                                        <div className="feature-item">
+                                            <FontAwesomeIcon icon={faCheckCircle} className="text-success" />
+                                            <span>
+                                                Newsletter Inbox {isPro ? <span className="pro-badge">Unlimited</span> : '(10/wk)'}
+                                            </span>
+                                        </div>
+                                    )}
                                     <div className="feature-item">
                                         <FontAwesomeIcon icon={isPro ? faCheckCircle : faTimesCircle} className={isPro ? "text-success" : "text-muted"} />
                                         <span>Unlimited AI Summaries <span className="pro-badge">Pro</span></span>
@@ -250,6 +288,64 @@ const Settings = () => {
                                     </div>
                                 </div>
                             </div>
+
+                            {NEWSLETTER_INBOX_ENABLED && (
+                                <div className="settings-section integrations-section">
+                                    <h2><FontAwesomeIcon icon={faEnvelope} /> Newsletter-to-LaterLeaf</h2>
+                                    <p className="section-desc">
+                                        Forward Substack or email newsletters to your private address—they land straight in your library.
+                                        {newsletterInfo && (
+                                            newsletterInfo.weeklyLimit !== null
+                                                ? ` (${newsletterInfo.weeklyUsed}/${newsletterInfo.weeklyLimit} used this week)`
+                                                : ' (Unlimited · Pro)'
+                                        )}
+                                    </p>
+                                    <div className="feed-url-container" style={{ display: 'flex', gap: '8px', marginTop: '12px' }}>
+                                        <input
+                                            type="text"
+                                            readOnly
+                                            value={newsletterInfo?.address || 'Loading your inbox address...'}
+                                            style={{
+                                                flex: 1,
+                                                minWidth: 0,
+                                                padding: '8px 12px',
+                                                background: 'var(--background-color)',
+                                                border: '1px solid var(--card-border)',
+                                                borderRadius: '6px',
+                                                color: 'var(--text-color)',
+                                                fontFamily: 'monospace',
+                                                fontSize: '0.82rem',
+                                            }}
+                                        />
+                                        <button
+                                            onClick={() => {
+                                                if (newsletterInfo?.address) {
+                                                    navigator.clipboard.writeText(newsletterInfo.address);
+                                                    setCopiedNewsletter(true);
+                                                    setTimeout(() => setCopiedNewsletter(false), 1800);
+                                                }
+                                            }}
+                                            disabled={!newsletterInfo?.address}
+                                            style={{
+                                                padding: '8px 14px',
+                                                background: 'var(--primary-color)',
+                                                color: 'var(--button-text, #052e16)',
+                                                border: 'none',
+                                                borderRadius: '6px',
+                                                fontWeight: 600,
+                                                cursor: 'pointer',
+                                                display: 'flex',
+                                                alignItems: 'center',
+                                                gap: '6px',
+                                                flexShrink: 0,
+                                            }}
+                                        >
+                                            <FontAwesomeIcon icon={copiedNewsletter ? faCheck : faCopy} />
+                                            {copiedNewsletter ? 'Copied' : 'Copy'}
+                                        </button>
+                                    </div>
+                                </div>
+                            )}
                         </div>
 
                         <div className="account-column">
