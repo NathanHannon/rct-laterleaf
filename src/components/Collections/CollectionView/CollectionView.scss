@@ -345,3 +345,176 @@
         opacity: 1; // Always visible on mobile for better accessibility
     }
 }
+
+
+.collection-header-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+}
+
+.synthesize-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.65rem 1.1rem;
+    border-radius: 8px;
+    border: 1px solid rgba(var(--primary-color-rgb, 22, 163, 74), 0.45);
+    background: rgba(var(--primary-color-rgb, 22, 163, 74), 0.12);
+    color: var(--primary-color);
+    font-weight: 600;
+    font-size: 0.9rem;
+    cursor: pointer;
+    transition: background-color 0.2s ease, transform 0.15s ease;
+
+    &:hover:not(:disabled) {
+        background: rgba(var(--primary-color-rgb, 22, 163, 74), 0.2);
+        transform: translateY(-1px);
+    }
+
+    &:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+    }
+
+    .synthesize-pro-tag {
+        font-size: 0.65rem;
+        padding: 2px 6px;
+        border-radius: 999px;
+        background: var(--primary-color);
+        color: var(--button-text, #052e16);
+        font-weight: 700;
+        letter-spacing: 0.05em;
+    }
+}
+
+.collection-synthesis-panel {
+    margin: 1.5rem 0 2rem;
+    padding: 1.5rem;
+    border-radius: 12px;
+    background: var(--card-bg);
+    border: 1px solid var(--card-border);
+
+    &__header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        padding-bottom: 0.85rem;
+        margin-bottom: 1rem;
+        border-bottom: 1px solid var(--card-border);
+    }
+
+    &__title {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        font-size: 0.78rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.1em;
+        color: var(--primary-color);
+    }
+
+    &__controls {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .synthesis-action-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.4rem;
+        padding: 0.38rem 0.75rem;
+        border-radius: 6px;
+        border: 1px solid var(--card-border);
+        background: var(--background-color);
+        color: var(--text-color);
+        font-size: 0.8rem;
+        font-weight: 500;
+        cursor: pointer;
+
+        &:hover {
+            border-color: var(--primary-color);
+            color: var(--primary-color);
+        }
+    }
+
+    .synthesis-close-btn {
+        background: transparent;
+        border: none;
+        color: var(--text-color-secondary);
+        cursor: pointer;
+        padding: 4px 6px;
+        border-radius: 6px;
+
+        &:hover {
+            color: var(--text-color);
+            background: var(--background-color);
+        }
+    }
+
+    &__body {
+        color: var(--text-color);
+        line-height: 1.7;
+        font-size: 0.95rem;
+
+        h2 {
+            font-family: 'Instrument Serif', Georgia, serif;
+            font-size: 1.5rem;
+            font-weight: 400;
+            margin: 1.25rem 0 0.5rem;
+            color: var(--text-color);
+
+            &:first-child {
+                margin-top: 0;
+            }
+        }
+
+        ul, ol {
+            padding-left: 1.35rem;
+            margin: 0.4rem 0 0.8rem;
+        }
+
+        li {
+            margin-bottom: 0.35rem;
+        }
+    }
+
+    &__sources {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+        margin-top: 1.25rem;
+        padding-top: 0.9rem;
+        border-top: 1px solid var(--card-border);
+    }
+
+    .synthesis-source-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.35rem;
+        padding: 0.3rem 0.65rem;
+        border-radius: 999px;
+        background: var(--background-color);
+        border: 1px solid var(--card-border);
+        color: var(--text-color-secondary);
+        font-size: 0.76rem;
+        max-width: 260px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+
+        span {
+            color: var(--primary-color);
+            font-weight: 700;
+        }
+
+        &:hover {
+            border-color: var(--primary-color);
+            color: var(--text-color);
+        }
+    }
+}

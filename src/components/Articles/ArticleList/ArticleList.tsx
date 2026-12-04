@@ -15,6 +15,7 @@ import ConfirmationDialog from '../../Common/ConfirmationDialog/ConfirmationDial
 import LoadingSpinner from '../../Common/LoadingSpinner/LoadingSpinner';
 import type { SortOption } from '../../../interfaces/sort';
 import AddArticleForm from '../AddArticleForm/AddArticleForm';
+import HighlightResurface from '../HighlightResurface/HighlightResurface';
 import { sortArticles } from '../../../utils/sortUtils';
 import { useToastContext } from '../../../context/toastContextUtils';
 import { TIP_STORAGE_KEYS, getKeyboardShortcutLabel, hasSeenTip, markTipSeen, notificationTips } from '../../../constants/notificationTips';
@@ -239,6 +240,7 @@ const ArticleList = () => {
                 <p className="list-subtitle">Everything you saved, ready when you are.</p>
             </header>
             <AddArticleForm onArticleAdded={() => { void queryClient.invalidateQueries({ queryKey: ['articles'] }); }} />
+            {!isSearch && <HighlightResurface />}
             {isError && <section className="library-state library-state--error" role="alert"><h2>{isSearch ? 'Search is taking a moment.' : 'We couldn’t load your library.'}</h2><p>Please check your connection and try again.</p><button onClick={() => { void refetch(); }} disabled={isFetching}>{isFetching ? 'Trying again…' : 'Try again'}</button></section>}
             {busy && <LoadingSpinner size="large" label={isSearch ? 'Searching your library...' : 'Loading your library...'} />}
             {!busy && isShortSearch && <section className="library-state" role="status"><h2>Keep typing to search.</h2><p>Enter at least two characters to find an article.</p><button onClick={() => setSearchTerm('')}>Back to your library</button></section>}

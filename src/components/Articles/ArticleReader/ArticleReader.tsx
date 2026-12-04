@@ -15,7 +15,7 @@ import ArticleChat from '../ArticleChat/ArticleChat';
 import SelectionToolbar from '../SelectionToolbar/SelectionToolbar';
 import './ArticleReader.scss';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faBookmark as faBookmarkSolid, faHeart as faHeartSolid, faArchive, faTrash, faRotateRight, faFolderPlus, faEllipsisV, faClock, faStarHalfStroke, faPodcast, faHeadphones, faLanguage, faCheck, faCloudArrowDown, faCloud, faComments } from '@fortawesome/free-solid-svg-icons';
+import { faBookmark as faBookmarkSolid, faHeart as faHeartSolid, faArchive, faTrash, faRotateRight, faFolderPlus, faEllipsisV, faClock, faStarHalfStroke, faPodcast, faHeadphones, faLanguage, faCheck, faCloudArrowDown, faCloud, faComments, faCopy } from '@fortawesome/free-solid-svg-icons';
 import { faBookmark as faBookmarkRegular, faHeart as faHeartRegular } from '@fortawesome/free-regular-svg-icons';
 import BookmarkLeafIcon from '../../Common/LaterLeafLogo/BookmarkLeafIcon';
 import { getReadingProgress, saveReadingProgress } from '../../../utils/readingProgress';
@@ -28,6 +28,7 @@ import ArticleSummaryPanel from './ArticleSummaryPanel';
 import { useLanguageDetection } from '../../../hooks/useLanguageDetection';
 import { useCommandContext } from '../../../context/commandContext';
 import type { CommandItem } from '../../../context/commandContext';
+import { useToast } from '../../../context/toastContext';
 import type { AdminAccess, AiProvider } from '../../../interfaces/admin';
 import { useToastContext } from '../../../context/toastContextUtils';
 
@@ -82,6 +83,7 @@ const ArticleReader = () => {
     useEffect(() => {
         if (article?.summaryStatus === 'pending') setShowSummary(true);
     }, [article?.summaryStatus]);
+    const { showSuccess, showInfo, showError } = useToast();
     const [isBookmarkAnimating, setIsBookmarkAnimating] = useState(false);
     const [isLikeAnimating, setIsLikeAnimating] = useState(false);
     const [showPodcastPlayer, setShowPodcastPlayer] = useState(false);
@@ -591,6 +593,42 @@ const ArticleReader = () => {
         }
     };
 
+    const handleCopyHighlightsMarkdown = async () => {
+        if (!articleId || !article) return;
+        try {
+            const token = await getToken();
+            const res = await fetch(apiUrl(`/articles/${articleId}/highlights`), {
+                headers: { Authorization: `Bearer ${token}` },
+            });
+            if (!res.ok) throw new Error('Failed to load highlights');
+            const data = await res.json();
+            const list: Array<{ text: string; note?: string }> = data?.highlights || [];
+            if (list.length === 0) {
+                showInfo('No highlights yet', 'Select any passage in the article to create a highlight first.');
+                return;
+            }
+            const lines = [
+                `# ${article.title}`,
+                article.url ? `Source: ${article.url}` : '',
+                '',
+                ...list.flatMap((h) => {
+                    const block = [`> ${h.text.trim()}`];
+                    if (h.note?.trim()) block.push(`> — *Note: ${h.note.trim()}*`);
+                    block.push('');
+                    return block;
+                }),
+            ].filter((line, idx, arr) => !(line === '' && arr[idx - 1] === ''));
+
+            await navigator.clipboard.writeText(lines.join('\n').trim());
+            showSuccess(
+                'Highlights copied!',
+                `Copied ${list.length} ${list.length === 1 ? 'highlight' : 'highlights'} as Markdown.`,
+            );
+        } catch {
+            showError('Copy failed', 'Could not copy highlights to clipboard.');
+        }
+    };
+
     const handleDropdownAction = (action: () => void) => {
         action();
         setShowDropdown(false);
@@ -783,6 +821,14 @@ const ArticleReader = () => {
                                     <FontAwesomeIcon icon={isSavingOffline ? faRotateRight : isAvailableOffline ? faCloud : faCloudArrowDown} spin={isSavingOffline} />
                                     <span>{isAvailableOffline ? 'Remove offline copy' : 'Save for offline'}</span>
                                 </button>}
+
+                                <button
+                                    onClick={() => handleDropdownAction(() => { void handleCopyHighlightsMarkdown(); })}
+                                    className="dropdown-item"
+                                >
+                                    <FontAwesomeIcon icon={faCopy} />
+                                    <span>Copy Highlights (Markdown)</span>
+                                </button>
 
                                 <button
                                     onClick={() => handleDropdownAction(() => setShowCollectionSelector(true))}

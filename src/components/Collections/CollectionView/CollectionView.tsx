@@ -1,12 +1,16 @@
 import { apiUrl } from '../../../constants/api';
 import React, { useState } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate, Link } from 'react-router-dom';
 import { useAuth } from "@clerk/react";
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import ReactMarkdown from 'react-markdown';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faSpinner, faArrowLeft, faPlus, faTrash } from '@fortawesome/free-solid-svg-icons';
+import { faSpinner, faArrowLeft, faPlus, faTrash, faWandMagicSparkles, faCopy, faCheck, faTimes } from '@fortawesome/free-solid-svg-icons';
 import { motion, AnimatePresence } from 'motion/react';
 import { useCollectionAnimation } from '../../../hooks/useCollectionAnimation';
+import { useUserStatus } from '../../../hooks/useUserStatus';
+import { hasProAccess } from '../../../utils/tierUtils';
+import { useToast } from '../../../context/toastContext';
 import ArticleCard from '../../Articles/ArticleCard/ArticleCard';
 import ConfirmationDialog from '../../Common/ConfirmationDialog/ConfirmationDialog';
 import type { Article } from '../../../interfaces/article';
@@ -19,7 +23,17 @@ const CollectionView: React.FC = () => {
     const navigate = useNavigate();
     const queryClient = useQueryClient();
     const { triggerImplode } = useCollectionAnimation();
+    const { isPro } = useUserStatus();
+    const userHasPro = hasProAccess(isPro);
+    const { showError, showSuccess } = useToast();
     const [showAddModal, setShowAddModal] = useState(false);
+    const [synthesisResult, setSynthesisResult] = useState<{
+        collectionName: string;
+        articleCount: number;
+        synthesis: string;
+        sources: Array<{ id: string; title: string; url?: string }>;
+    } | null>(null);
+    const [copiedSynthesis, setCopiedSynthesis] = useState(false);
     const [removeConfirm, setRemoveConfirm] = useState<{ show: boolean; articleId: string; articleTitle: string }>({
         show: false, articleId: '', articleTitle: ''
     });
@@ -201,6 +215,48 @@ const CollectionView: React.FC = () => {
         );
     };
 
+    const synthesizeMutation = useMutation({
+        mutationFn: async () => {
+            const token = await getToken();
+            const response = await fetch(apiUrl(`/collections/${collectionId}/synthesize`), {
+                method: 'POST',
+                headers: { 'Authorization': `Bearer ${token}` },
+            });
+            const data = await response.json().catch(() => ({}));
+            if (!response.ok) {
+                throw new Error(data.message || 'Could not synthesize this collection.');
+            }
+            return data as {
+                collectionName: string;
+                articleCount: number;
+                synthesis: string;
+                sources: Array<{ id: string; title: string; url?: string }>;
+            };
+        },
+        onSuccess: (data) => {
+            setSynthesisResult(data);
+        },
+        onError: (err: Error) => {
+            showError('Synthesis failed', err.message || 'Could not synthesize this collection.');
+        },
+    });
+
+    const handleSynthesizeClick = () => {
+        if (!userHasPro) {
+            navigate('/pricing');
+            return;
+        }
+        synthesizeMutation.mutate();
+    };
+
+    const handleCopySynthesis = () => {
+        if (!synthesisResult) return;
+        navigator.clipboard?.writeText(`# ${synthesisResult.collectionName} — Synthesis\n\n${synthesisResult.synthesis}`);
+        setCopiedSynthesis(true);
+        showSuccess('Brief copied!', 'Copied collection synthesis as Markdown.');
+        setTimeout(() => setCopiedSynthesis(false), 1800);
+    };
+
     // Get articles not in this collection
     const availableArticles = allUserArticles.filter(article =>
         !articles.some(collectionArticle => collectionArticle.id === article.id)
@@ -258,15 +314,73 @@ const CollectionView: React.FC = () => {
                         {articles.length} articles
                     </motion.span>
                 </div>
-                <button
-                    onClick={() => setShowAddModal(true)}
-                    className="add-article-btn"
-                    disabled={availableArticles.length === 0}
-                >
-                    <FontAwesomeIcon icon={faPlus} />
-                    Add Articles
-                </button>
+                <div className="collection-header-actions">
+                    <button
+                        onClick={handleSynthesizeClick}
+                        className="synthesize-btn"
+                        disabled={synthesizeMutation.isPending || (userHasPro && articles.length < 2)}
+                        title={
+                            !userHasPro
+                                ? 'Upgrade to Pro to synthesize collections'
+                                : articles.length < 2
+                                    ? 'Add at least 2 articles to synthesize'
+                                    : 'Synthesize themes and takeaways across this collection'
+                        }
+                    >
+                        <FontAwesomeIcon
+                            icon={synthesizeMutation.isPending ? faSpinner : faWandMagicSparkles}
+                            spin={synthesizeMutation.isPending}
+                        />
+                        <span>{synthesizeMutation.isPending ? 'Synthesizing…' : 'Synthesize Brief'}</span>
+                        {!userHasPro && <span className="synthesize-pro-tag">PRO</span>}
+                    </button>
+                    <button
+                        onClick={() => setShowAddModal(true)}
+                        className="add-article-btn"
+                        disabled={availableArticles.length === 0}
+                    >
+                        <FontAwesomeIcon icon={faPlus} />
+                        Add Articles
+                    </button>
+                </div>
             </div>
+
+            {synthesisResult && (
+                <section className="collection-synthesis-panel" aria-label="Collection research brief">
+                    <div className="collection-synthesis-panel__header">
+                        <div className="collection-synthesis-panel__title">
+                            <FontAwesomeIcon icon={faWandMagicSparkles} />
+                            <span>Research Brief · {synthesisResult.articleCount} articles</span>
+                        </div>
+                        <div className="collection-synthesis-panel__controls">
+                            <button type="button" onClick={handleCopySynthesis} className="synthesis-action-btn">
+                                <FontAwesomeIcon icon={copiedSynthesis ? faCheck : faCopy} />
+                                <span>{copiedSynthesis ? 'Copied' : 'Copy Markdown'}</span>
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => setSynthesisResult(null)}
+                                className="synthesis-close-btn"
+                                aria-label="Close synthesis brief"
+                            >
+                                <FontAwesomeIcon icon={faTimes} />
+                            </button>
+                        </div>
+                    </div>
+                    <div className="collection-synthesis-panel__body">
+                        <ReactMarkdown>{synthesisResult.synthesis}</ReactMarkdown>
+                    </div>
+                    {synthesisResult.sources.length > 0 && (
+                        <div className="collection-synthesis-panel__sources">
+                            {synthesisResult.sources.map((src, idx) => (
+                                <Link key={src.id} to={`/article/${src.id}`} className="synthesis-source-pill">
+                                    <span>[{idx + 1}]</span> {src.title}
+                                </Link>
+                            ))}
+                        </div>
+                    )}
+                </section>
+            )}
 
             <motion.div
                 className="articles-grid"
