@@ -2,7 +2,7 @@ import { apiUrl } from '../../../constants/api';
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { useAuth } from '@clerk/react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faHighlighter, faNoteSticky, faTrash } from '@fortawesome/free-solid-svg-icons';
+import { faHighlighter, faNoteSticky, faTrash, faWandMagicSparkles, faSpinner, faXmark } from '@fortawesome/free-solid-svg-icons';
 import './SelectionToolbar.scss';
 
 export interface Highlight {
@@ -27,6 +27,9 @@ export default function SelectionToolbar({ articleId, contentRef }: SelectionToo
     const [selectedText, setSelectedText] = useState('');
     const [editingHighlight, setEditingHighlight] = useState<Highlight | null>(null);
     const [noteText, setNoteText] = useState('');
+    const [explanation, setExplanation] = useState<string | null>(null);
+    const [isExplaining, setIsExplaining] = useState(false);
+    const [explainError, setExplainError] = useState<string | null>(null);
     const toolbarRef = useRef<HTMLDivElement>(null);
 
     // Load highlights on mount
@@ -102,12 +105,11 @@ export default function SelectionToolbar({ articleId, contentRef }: SelectionToo
         }
     }, [highlights, contentRef]);
 
-    // Listen for text selection
+        // Listen for text selection
     const handleMouseUp = useCallback(() => {
         const selection = window.getSelection();
         if (!selection || selection.isCollapsed || !contentRef.current) {
-            // Don't hide toolbar if editing a highlight
-            if (!editingHighlight) {
+            if (!editingHighlight && !explanation && !isExplaining) {
                 setToolbarPos(null);
                 setSelectedText('');
             }
@@ -126,11 +128,13 @@ export default function SelectionToolbar({ articleId, contentRef }: SelectionToo
         const rect = range.getBoundingClientRect();
         setSelectedText(text);
         setEditingHighlight(null);
+        setExplanation(null);
+        setExplainError(null);
         setToolbarPos({
             x: rect.left + rect.width / 2,
             y: rect.top - 8,
         });
-    }, [contentRef, editingHighlight]);
+    }, [contentRef, editingHighlight, explanation, isExplaining]);
 
     useEffect(() => {
         document.addEventListener('mouseup', handleMouseUp);
@@ -144,13 +148,42 @@ export default function SelectionToolbar({ articleId, contentRef }: SelectionToo
                 setToolbarPos(null);
                 setSelectedText('');
                 setEditingHighlight(null);
+                setExplanation(null);
+                setExplainError(null);
             }
         };
         document.addEventListener('mousedown', handleClick);
         return () => document.removeEventListener('mousedown', handleClick);
     }, []);
 
-    const handleHighlight = async (color: string) => {
+    const handleExplain = async () => {
+        if (!selectedText || isExplaining) return;
+        setIsExplaining(true);
+        setExplainError(null);
+        try {
+            const token = await getToken();
+            const res = await fetch(apiUrl(`/articles/${articleId}/explain`), {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${token}`,
+                },
+                body: JSON.stringify({ text: selectedText.slice(0, 1500) }),
+            });
+            if (!res.ok) {
+                const err = await res.json().catch(() => ({ message: 'Could not explain selection.' }));
+                throw new Error(err.message || 'Could not explain selection.');
+            }
+            const data = await res.json();
+            setExplanation(data.explanation || 'No explanation returned.');
+        } catch (e) {
+            setExplainError(e instanceof Error ? e.message : 'Failed to explain selection.');
+        } finally {
+            setIsExplaining(false);
+        }
+    };
+
+    const handleHighlight = async (color: string, initialNote?: string) => {
         if (!selectedText) return;
         try {
             const token = await getToken();
@@ -160,7 +193,7 @@ export default function SelectionToolbar({ articleId, contentRef }: SelectionToo
                     'Content-Type': 'application/json',
                     'Authorization': `Bearer ${token}`,
                 },
-                body: JSON.stringify({ text: selectedText, color }),
+                body: JSON.stringify({ text: selectedText, color, ...(initialNote ? { note: initialNote } : {}) }),
             });
             if (res.ok) {
                 const data = await res.json();
@@ -171,6 +204,8 @@ export default function SelectionToolbar({ articleId, contentRef }: SelectionToo
         }
         setToolbarPos(null);
         setSelectedText('');
+        setExplanation(null);
+        setExplainError(null);
         window.getSelection()?.removeAllRanges();
     };
 
@@ -244,6 +279,44 @@ export default function SelectionToolbar({ articleId, contentRef }: SelectionToo
                         </button>
                     </div>
                 </div>
+            ) : (isExplaining || explanation || explainError) ? (
+                <div className="explain-card">
+                    <div className="explain-header">
+                        <span><FontAwesomeIcon icon={faWandMagicSparkles} /> Explanation</span>
+                        <button
+                            type="button"
+                            className="explain-close"
+                            onClick={() => {
+                                setExplanation(null);
+                                setExplainError(null);
+                                setToolbarPos(null);
+                            }}
+                            aria-label="Close explanation"
+                        >
+                            <FontAwesomeIcon icon={faXmark} />
+                        </button>
+                    </div>
+                    {isExplaining ? (
+                        <div className="explain-loading">
+                            <FontAwesomeIcon icon={faSpinner} spin /> Explaining in context…
+                        </div>
+                    ) : explainError ? (
+                        <div className="explain-error">{explainError}</div>
+                    ) : (
+                        <>
+                            <p className="explain-body">{explanation}</p>
+                            <div className="explain-actions">
+                                <button
+                                    type="button"
+                                    className="save-note-btn"
+                                    onClick={() => { void handleHighlight('blue', explanation || undefined); }}
+                                >
+                                    <FontAwesomeIcon icon={faNoteSticky} /> Save as Highlight Note
+                                </button>
+                            </div>
+                        </>
+                    )}
+                </div>
             ) : (
                 <div className="highlight-colors">
                     <FontAwesomeIcon icon={faHighlighter} className="toolbar-icon" />
@@ -255,6 +328,16 @@ export default function SelectionToolbar({ articleId, contentRef }: SelectionToo
                             title={`Highlight ${color}`}
                         />
                     ))}
+                    <span className="toolbar-divider" />
+                    <button
+                        type="button"
+                        className="explain-btn"
+                        onClick={() => { void handleExplain(); }}
+                        title="Explain this passage in plain English"
+                    >
+                        <FontAwesomeIcon icon={faWandMagicSparkles} />
+                        <span>Explain</span>
+                    </button>
                 </div>
             )}
         </div>

@@ -1,0 +1,48 @@
+server {
+    listen 80;
+    server_name _;
+
+    root /usr/share/nginx/html;
+    index index.html;
+
+    # Allow 15 MB PDF uploads and large browser-extension payloads
+    client_max_body_size 20m;
+
+    gzip on;
+    gzip_vary on;
+    gzip_min_length 1024;
+    gzip_types text/plain text/css text/markdown application/json application/javascript text/xml application/xml image/svg+xml;
+
+    # Proxy /api to the NestJS backend (supports MCP Streamable HTTP & audio streaming)
+    location /api/ {
+        proxy_pass ${BACKEND_URL};
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header Connection "";
+        proxy_buffering off;
+        proxy_read_timeout 180s;
+    }
+
+    # Long-term cache for Vite content-hashed assets
+    location /assets/ {
+        expires 1y;
+        add_header Cache-Control "public, immutable";
+    }
+
+    # Never cache service worker or HTML shell
+    location = /index.html {
+        add_header Cache-Control "no-cache";
+    }
+
+    location = /sw.js {
+        add_header Cache-Control "no-cache";
+    }
+
+    # SPA catch-all for React Router (while still serving /SKILL.md, /manifest.webmanifest, etc.)
+    location / {
+        try_files $uri $uri/ /index.html;
+    }
+}

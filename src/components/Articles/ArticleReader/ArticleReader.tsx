@@ -915,7 +915,7 @@ const ArticleReader = () => {
                 <RelatedArticles articleId={articleId} variant="end-of-article" />
             )}
 
-            {articleId && !article.isPastedText && (
+            {articleId && !article.isUrlOnly && (
                 <SelectionToolbar articleId={articleId} contentRef={contentRef} />
             )}
 

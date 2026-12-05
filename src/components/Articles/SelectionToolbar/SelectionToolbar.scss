@@ -39,6 +39,116 @@
             &.color-pink { background: #f9a8d4; }
             &.color-orange { background: #fdba74; }
         }
+
+        .toolbar-divider {
+            width: 1px;
+            height: 16px;
+            background: var(--card-border);
+            margin: 0 2px;
+        }
+
+        .explain-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 4px 8px;
+            border: none;
+            border-radius: 5px;
+            background: transparent;
+            color: var(--text-color);
+            font-size: 0.78rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background-color 0.12s ease;
+
+            &:hover {
+                background: color-mix(in srgb, var(--primary-color) 16%, transparent);
+            }
+        }
+    }
+
+    .explain-card {
+        background: var(--card-bg);
+        border: 1px solid var(--card-border);
+        border-radius: 10px;
+        padding: 10px 12px;
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.24);
+        width: min(340px, 86vw);
+        color: var(--text-color);
+
+        .explain-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 6px;
+            font-size: 0.78rem;
+            font-weight: 600;
+            color: var(--text-color-secondary);
+
+            span {
+                display: inline-flex;
+                align-items: center;
+                gap: 6px;
+            }
+        }
+
+        .explain-close {
+            background: transparent;
+            border: none;
+            color: var(--text-color-secondary);
+            cursor: pointer;
+            padding: 2px 4px;
+            border-radius: 4px;
+
+            &:hover {
+                color: var(--text-color);
+            }
+        }
+
+        .explain-loading {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.82rem;
+            color: var(--text-color-secondary);
+            padding: 6px 0;
+        }
+
+        .explain-error {
+            font-size: 0.82rem;
+            color: #ef4444;
+            padding: 4px 0;
+        }
+
+        .explain-body {
+            margin: 0 0 10px;
+            font-size: 0.84rem;
+            line-height: 1.5;
+            color: var(--text-color);
+        }
+
+        .explain-actions {
+            display: flex;
+            justify-content: flex-end;
+
+            .save-note-btn {
+                background: var(--primary-color);
+                color: var(--button-text, #052e16);
+                border: none;
+                border-radius: 6px;
+                padding: 5px 10px;
+                font-size: 0.76rem;
+                font-weight: 600;
+                cursor: pointer;
+                display: inline-flex;
+                align-items: center;
+                gap: 5px;
+
+                &:hover {
+                    opacity: 0.92;
+                }
+            }
+        }
     }
 
     .highlight-edit {

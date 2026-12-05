@@ -10,6 +10,7 @@ import {
     faCheck,
     faXmark,
     faCircleExclamation,
+    faStop,
 } from '@fortawesome/free-solid-svg-icons';
 import './ImportPage.scss';
 
@@ -25,40 +26,48 @@ type ImportStatus = 'idle' | 'parsing' | 'parsed' | 'importing';
 interface ImportResult {
     url: string;
     title?: string;
-    status: 'pending' | 'success' | 'error';
+    status: 'pending' | 'success' | 'duplicate' | 'error';
     message?: string;
+}
+
+function safeHostname(url: string): string {
+    try {
+        return new URL(url).hostname;
+    } catch {
+        return url;
+    }
 }
 
 const ImportPage = () => {
     const { getToken } = useAuth();
     const fileInputRef = useRef<HTMLInputElement>(null);
+    const cancelRef = useRef(false);
 
     const [status, setStatus] = useState<ImportStatus>('idle');
+    const [isDragging, setIsDragging] = useState(false);
     const [source, setSource] = useState('');
     const [bookmarks, setBookmarks] = useState<ParsedBookmark[]>([]);
     const [results, setResults] = useState<ImportResult[]>([]);
     const [error, setError] = useState<string | null>(null);
     const [importProgress, setImportProgress] = useState({ done: 0, total: 0 });
+    const [wasCancelled, setWasCancelled] = useState(false);
 
     const detectFormat = (filename: string, content: string): 'html' | 'csv' | 'json' => {
         const ext = filename.split('.').pop()?.toLowerCase();
         if (ext === 'csv') return 'csv';
         if (ext === 'json') return 'json';
         if (ext === 'html' || ext === 'htm') return 'html';
-        // Try to detect from content
         const trimmed = content.trimStart();
         if (trimmed.startsWith('{') || trimmed.startsWith('[')) return 'json';
         if (trimmed.startsWith('<!') || trimmed.startsWith('<')) return 'html';
         return 'csv';
     };
 
-    const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-        const file = e.target.files?.[0];
-        if (!file) return;
-
+    const processFile = async (file: File) => {
         setError(null);
         setStatus('parsing');
         setResults([]);
+        setWasCancelled(false);
 
         try {
             const content = await file.text();
@@ -75,11 +84,14 @@ const ImportPage = () => {
             });
 
             if (!res.ok) {
-                const errData = await res.json().catch(() => ({ error: { message: res.statusText } }));
-                throw new Error(errData.error?.message || 'Failed to parse file');
+                const errData = await res.json().catch(() => ({ message: res.statusText }));
+                throw new Error(errData.message || errData.error?.message || 'Failed to parse file');
             }
 
             const data = await res.json();
+            if (!data.bookmarks?.length) {
+                throw new Error('No valid web links were found in this file.');
+            }
             setBookmarks(data.bookmarks);
             setSource(data.source);
             setStatus('parsed');
@@ -88,60 +100,83 @@ const ImportPage = () => {
             setStatus('idle');
         }
 
-        // Reset file input
         if (fileInputRef.current) fileInputRef.current.value = '';
     };
 
+    const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        await processFile(file);
+    };
+
     const handleStartImport = async () => {
+        cancelRef.current = false;
+        setWasCancelled(false);
         setStatus('importing');
         setImportProgress({ done: 0, total: bookmarks.length });
-        setResults(bookmarks.map(b => ({
+        setResults(bookmarks.map((b) => ({
             url: b.url,
             title: b.title,
             status: 'pending',
         })));
 
-        const token = await getToken();
-
         for (let i = 0; i < bookmarks.length; i++) {
+            if (cancelRef.current) {
+                setWasCancelled(true);
+                break;
+            }
+
             const bookmark = bookmarks[i];
             try {
-                const res = await fetch(apiUrl('/articles/import'), {
+                const token = await getToken();
+                const res = await fetch(apiUrl('/import/item'), {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json',
                         'Authorization': `Bearer ${token}`,
                     },
-                    body: JSON.stringify({ url: bookmark.url }),
+                    body: JSON.stringify({ url: bookmark.url, title: bookmark.title }),
                 });
 
                 if (res.ok) {
-                    setResults(prev => prev.map((r, idx) =>
-                        idx === i ? { ...r, status: 'success' } : r
-                    ));
+                    const data = await res.json();
+                    if (data.status === 'duplicate') {
+                        setResults((prev) => prev.map((r, idx) =>
+                            idx === i ? { ...r, status: 'duplicate', message: 'Already in library' } : r
+                        ));
+                    } else if (data.status === 'link_only') {
+                        setResults((prev) => prev.map((r, idx) =>
+                            idx === i ? { ...r, status: 'success', message: 'Saved as link' } : r
+                        ));
+                    } else {
+                        setResults((prev) => prev.map((r, idx) =>
+                            idx === i ? { ...r, status: 'success' } : r
+                        ));
+                    }
                 } else {
-                    const errData = await res.json().catch(() => ({ error: { message: 'Import failed' } }));
-                    setResults(prev => prev.map((r, idx) =>
-                        idx === i ? { ...r, status: 'error', message: errData.error?.message || 'Failed' } : r
+                    const errData = await res.json().catch(() => ({ message: 'Import failed' }));
+                    setResults((prev) => prev.map((r, idx) =>
+                        idx === i ? { ...r, status: 'error', message: errData.message || errData.error?.message || 'Failed' } : r
                     ));
                 }
             } catch {
-                setResults(prev => prev.map((r, idx) =>
+                setResults((prev) => prev.map((r, idx) =>
                     idx === i ? { ...r, status: 'error', message: 'Network error' } : r
                 ));
             }
 
             setImportProgress({ done: i + 1, total: bookmarks.length });
 
-            // Rate limit: small delay between imports
-            if (i < bookmarks.length - 1) {
-                await new Promise(r => setTimeout(r, 800));
+            if (i < bookmarks.length - 1 && !cancelRef.current) {
+                await new Promise((r) => setTimeout(r, 450));
             }
         }
     };
 
-    const successCount = results.filter(r => r.status === 'success').length;
-    const errorCount = results.filter(r => r.status === 'error').length;
+    const successCount = results.filter((r) => r.status === 'success').length;
+    const duplicateCount = results.filter((r) => r.status === 'duplicate').length;
+    const errorCount = results.filter((r) => r.status === 'error').length;
+    const isFinished = importProgress.done === importProgress.total || wasCancelled;
 
     return (
         <div className="import-page">
@@ -152,15 +187,14 @@ const ImportPage = () => {
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ duration: 0.8, ease: [0.23, 1, 0.32, 1] }}
                 >
-                    <div className="header-eyebrow">Data & Portability</div>
+                    <div className="header-eyebrow">Data &amp; Portability</div>
                     <h1 className="header-title">Import Articles</h1>
                     <p className="header-subtitle">
-                        Bring your saved articles from Pocket, Instapaper, browser bookmarks, or any other service
+                        Bring your saved library from Pocket, Omnivore, Instapaper, Readwise Reader, or browser bookmarks in one click
                     </p>
                     <div className="header-mesh"></div>
                 </motion.header>
 
-                {/* Upload section */}
                 <AnimatePresence mode="wait">
                     {status === 'idle' && (
                         <motion.div
@@ -171,12 +205,23 @@ const ImportPage = () => {
                             exit={{ opacity: 0, y: -10 }}
                         >
                             <div
-                                className="upload-zone"
+                                className={`upload-zone ${isDragging ? 'is-dragging' : ''}`}
                                 onClick={() => fileInputRef.current?.click()}
+                                onDragOver={(e) => {
+                                    e.preventDefault();
+                                    setIsDragging(true);
+                                }}
+                                onDragLeave={() => setIsDragging(false)}
+                                onDrop={(e) => {
+                                    e.preventDefault();
+                                    setIsDragging(false);
+                                    const dropped = e.dataTransfer.files?.[0];
+                                    if (dropped) void processFile(dropped);
+                                }}
                             >
                                 <FontAwesomeIcon icon={faCloudArrowUp} className="upload-icon" />
                                 <p className="upload-title">Drop your export file or click to browse</p>
-                                <p className="upload-formats">Supports HTML, CSV, and JSON exports</p>
+                                <p className="upload-formats">Supports HTML, CSV, and JSON exports (auto-detected)</p>
                                 <input
                                     ref={fileInputRef}
                                     type="file"
@@ -189,19 +234,19 @@ const ImportPage = () => {
                             <div className="source-cards">
                                 <div className="source-card">
                                     <h3>Pocket</h3>
-                                    <p>Export from <a href="https://getpocket.com/export" target="_blank" rel="noopener noreferrer">getpocket.com/export</a> as HTML</p>
+                                    <p>Upload your Pocket HTML or CSV export (tags &amp; timestamps preserved)</p>
                                 </div>
                                 <div className="source-card">
-                                    <h3>Instapaper</h3>
-                                    <p>Settings → Export → Download CSV</p>
+                                    <h3>Omnivore</h3>
+                                    <p>Upload your Omnivore JSON or CSV export (labels preserved)</p>
                                 </div>
                                 <div className="source-card">
-                                    <h3>Browser</h3>
-                                    <p>Export bookmarks as HTML from Chrome, Firefox, or Safari</p>
+                                    <h3>Instapaper &amp; Readwise</h3>
+                                    <p>Settings → Export → Download CSV or HTML</p>
                                 </div>
                                 <div className="source-card">
-                                    <h3>Other</h3>
-                                    <p>Any CSV with a URL column, or JSON array with url fields</p>
+                                    <h3>Browser Bookmarks</h3>
+                                    <p>Export bookmarks as HTML from Chrome, Firefox, Arc, or Safari</p>
                                 </div>
                             </div>
 
@@ -237,7 +282,7 @@ const ImportPage = () => {
                                 <FontAwesomeIcon icon={faFileImport} className="summary-icon" />
                                 <div>
                                     <h2>Found {bookmarks.length} articles from {source}</h2>
-                                    <p>These will be imported into your library using the standard pipeline (content extraction, deduplication, and AI processing).</p>
+                                    <p>Already-saved links are skipped automatically; unreachable pages are kept as link-only bookmarks.</p>
                                 </div>
                             </div>
 
@@ -245,7 +290,7 @@ const ImportPage = () => {
                                 {bookmarks.slice(0, 10).map((b, i) => (
                                     <div key={i} className="bookmark-row">
                                         <span className="bookmark-title">{b.title || b.url}</span>
-                                        <span className="bookmark-url">{new URL(b.url).hostname}</span>
+                                        <span className="bookmark-url">{safeHostname(b.url)}</span>
                                     </div>
                                 ))}
                                 {bookmarks.length > 10 && (
@@ -259,7 +304,7 @@ const ImportPage = () => {
                                 <button className="btn-secondary" onClick={() => { setStatus('idle'); setBookmarks([]); }}>
                                     Cancel
                                 </button>
-                                <button className="btn-primary" onClick={handleStartImport}>
+                                <button className="btn-primary" onClick={() => { void handleStartImport(); }}>
                                     <FontAwesomeIcon icon={faFileImport} />
                                     Import {bookmarks.length} Articles
                                 </button>
@@ -275,25 +320,38 @@ const ImportPage = () => {
                             animate={{ opacity: 1, y: 0 }}
                         >
                             <div className="progress-header">
-                                <h2>Importing articles...</h2>
-                                <span className="progress-count">
-                                    {importProgress.done} / {importProgress.total}
-                                </span>
+                                <h2>{isFinished ? (wasCancelled ? 'Import Stopped' : 'Import Complete') : 'Importing articles...'}</h2>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                                    <span className="progress-count">
+                                        {importProgress.done} / {importProgress.total}
+                                    </span>
+                                    {!isFinished && (
+                                        <button
+                                            type="button"
+                                            className="btn-secondary"
+                                            onClick={() => { cancelRef.current = true; }}
+                                            style={{ padding: '6px 12px', fontSize: '0.8rem' }}
+                                        >
+                                            <FontAwesomeIcon icon={faStop} /> Stop
+                                        </button>
+                                    )}
+                                </div>
                             </div>
 
                             <div className="progress-bar-track">
                                 <motion.div
                                     className="progress-bar-fill"
-                                    animate={{ width: `${(importProgress.done / importProgress.total) * 100}%` }}
+                                    animate={{ width: `${importProgress.total ? (importProgress.done / importProgress.total) * 100 : 0}%` }}
                                     transition={{ duration: 0.3 }}
                                 />
                             </div>
 
-                            {importProgress.done === importProgress.total && (
+                            {isFinished && (
                                 <div className="import-complete">
-                                    <h3>Import Complete</h3>
+                                    <h3>{wasCancelled ? 'Import Stopped' : 'Import Complete'}</h3>
                                     <p>
-                                        <strong>{successCount}</strong> imported successfully
+                                        <strong>{successCount}</strong> imported
+                                        {duplicateCount > 0 && <>, <strong>{duplicateCount}</strong> already in library</>}
                                         {errorCount > 0 && <>, <strong>{errorCount}</strong> failed</>}
                                     </p>
                                     <button className="btn-primary" onClick={() => { setStatus('idle'); setBookmarks([]); setResults([]); }}>
@@ -307,7 +365,7 @@ const ImportPage = () => {
                                     <div key={i} className={`result-row ${r.status}`}>
                                         <span className="result-icon">
                                             {r.status === 'pending' && <FontAwesomeIcon icon={faSpinner} spin />}
-                                            {r.status === 'success' && <FontAwesomeIcon icon={faCheck} />}
+                                            {(r.status === 'success' || r.status === 'duplicate') && <FontAwesomeIcon icon={faCheck} />}
                                             {r.status === 'error' && <FontAwesomeIcon icon={faXmark} />}
                                         </span>
                                         <span className="result-title">{r.title || r.url}</span>
