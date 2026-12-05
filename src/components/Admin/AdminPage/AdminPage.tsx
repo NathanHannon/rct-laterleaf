@@ -79,6 +79,38 @@ const AdminPage: React.FC = () => {
         enabled: isAdmin,
     });
 
+    const { data: featureFlags = [] } = useQuery({
+        queryKey: ['admin', 'feature-flags'],
+        queryFn: async () => {
+            const response = await fetchWithAuth('/admin/feature-flags');
+            if (!response.ok) throw new Error('Failed to fetch feature flags');
+            return response.json() as Promise<Array<{ key: string; value: string; description: string | null }>>;
+        },
+        enabled: isAdmin,
+    });
+
+    const updateFlagMutation = useMutation({
+        mutationFn: async ({ key, value }: { key: string; value: string }) => {
+            const response = await fetchWithAuth(`/admin/feature-flags/${encodeURIComponent(key)}`, {
+                method: 'PUT',
+                body: JSON.stringify({ value }),
+            });
+            if (!response.ok) {
+                const err = await response.json().catch(() => ({ message: 'Failed to update feature flag' }));
+                throw new Error(err.message || 'Failed to update feature flag');
+            }
+            return response.json();
+        },
+        onSuccess: () => {
+            setError(null);
+            queryClient.invalidateQueries({ queryKey: ['admin', 'feature-flags'] });
+        },
+        onError: (err) => setError(err instanceof Error ? err.message : 'Failed to update feature flag'),
+    });
+
+    const activeProvider = featureFlags.find((f) => f.key === 'generation_provider')?.value || 'gemini';
+    const newsletterFlag = featureFlags.find((f) => f.key === 'newsletter_inbox')?.value === 'true';
+
     const blockDomainMutation = useMutation({
         mutationFn: async (domainData: typeof newDomain) => {
             const response = await fetchWithAuth('/admin/blocked-domains', {
@@ -246,6 +278,78 @@ const AdminPage: React.FC = () => {
                             {renderQueueStats('Audio Generation', stats.queues.audio)}
                             {renderQueueStats('Chunking', stats.queues.chunking)}
                         </div>
+
+                        {adminAccess.canSelectAiProvider && (
+                            <>
+                                <h2 className="section-title" style={{ marginTop: '2rem' }}>Runtime Feature Flags</h2>
+                                <div className="queues-container">
+                                    <div className="queue-card">
+                                        <h3>Default AI Provider</h3>
+                                        <p style={{ margin: '0 0 12px', fontSize: '0.84rem', opacity: 0.78 }}>
+                                            Switches summaries, chat, research, podcast scripts, and explanations live (no redeploy).
+                                        </p>
+                                        <div style={{ display: 'flex', gap: '8px' }}>
+                                            {(['gemini', 'openai'] as const).map((provider) => {
+                                                const selected = activeProvider === provider;
+                                                return (
+                                                    <button
+                                                        key={provider}
+                                                        type="button"
+                                                        disabled={updateFlagMutation.isPending}
+                                                        onClick={() => updateFlagMutation.mutate({ key: 'generation_provider', value: provider })}
+                                                        style={{
+                                                            flex: 1,
+                                                            padding: '8px 12px',
+                                                            borderRadius: '6px',
+                                                            border: '1px solid var(--card-border)',
+                                                            background: selected ? 'var(--primary-color)' : 'transparent',
+                                                            color: selected ? 'var(--button-text, #052e16)' : 'var(--text-color)',
+                                                            fontWeight: 600,
+                                                            cursor: updateFlagMutation.isPending ? 'wait' : 'pointer',
+                                                            textTransform: 'capitalize',
+                                                        }}
+                                                    >
+                                                        {provider === 'gemini' ? 'Gemini (4 Hydrogen / 3.5 Lite)' : 'OpenAI (GPT)'}
+                                                    </button>
+                                                );
+                                            })}
+                                        </div>
+                                    </div>
+
+                                    <div className="queue-card">
+                                        <h3>Newsletter Inbox</h3>
+                                        <p style={{ margin: '0 0 12px', fontSize: '0.84rem', opacity: 0.78 }}>
+                                            Controls backend inbound newsletter processing (<code>in.laterleaf.com</code>).
+                                        </p>
+                                        <div style={{ display: 'flex', gap: '8px' }}>
+                                            {(['false', 'true'] as const).map((val) => {
+                                                const selected = String(newsletterFlag) === val;
+                                                return (
+                                                    <button
+                                                        key={val}
+                                                        type="button"
+                                                        disabled={updateFlagMutation.isPending}
+                                                        onClick={() => updateFlagMutation.mutate({ key: 'newsletter_inbox', value: val })}
+                                                        style={{
+                                                            flex: 1,
+                                                            padding: '8px 12px',
+                                                            borderRadius: '6px',
+                                                            border: '1px solid var(--card-border)',
+                                                            background: selected ? 'var(--primary-color)' : 'transparent',
+                                                            color: selected ? 'var(--button-text, #052e16)' : 'var(--text-color)',
+                                                            fontWeight: 600,
+                                                            cursor: updateFlagMutation.isPending ? 'wait' : 'pointer',
+                                                        }}
+                                                    >
+                                                        {val === 'true' ? 'Enabled' : 'Disabled'}
+                                                    </button>
+                                                );
+                                            })}
+                                        </div>
+                                    </div>
+                                </div>
+                            </>
+                        )}
                     </motion.div>
                 )}
 

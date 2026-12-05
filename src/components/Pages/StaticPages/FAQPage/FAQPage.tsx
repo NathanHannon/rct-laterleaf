@@ -81,17 +81,17 @@ const FAQPage = () => {
         {
             id: 'technical-issues',
             question: 'I\'m experiencing technical issues. What should I do?',
-            answer: 'If you\'re experiencing technical problems, try refreshing the page first. If the issue persists, please contact our technical support at tech@laterleaf.com with details about the problem, including your browser and operating system information.'
+            answer: 'If you\'re experiencing technical problems, try refreshing the page first. If the issue persists, please contact us at hello@laterleaf.com with details about the problem, including your browser and operating system information.'
         },
         {
             id: 'billing-questions',
             question: 'I have questions about billing or my subscription.',
-            answer: 'For billing inquiries, subscription changes, or payment issues, please contact our support team at support@laterleaf.com. We\'ll be happy to help you with any account-related questions.'
+            answer: 'For billing inquiries, subscription changes, or payment issues, please contact us at hello@laterleaf.com. We\'ll be happy to help you with any account-related questions.'
         },
         {
             id: 'feature-requests',
             question: 'Can I request new features?',
-            answer: 'Absolutely! We love hearing from our users about features that would make LaterLeaf more useful. Please send your feature requests and suggestions to support@laterleaf.com. We review all feedback and consider it for future updates.'
+            answer: 'Absolutely! We love hearing from our users about features that would make LaterLeaf more useful. Please send your feature requests and suggestions to hello@laterleaf.com. We review all feedback and consider it for future updates.'
         }
     ];
 

@@ -6,123 +6,113 @@ const PrivacyPage: React.FC = () => {
         <StaticPage className="privacy-page" title="Privacy policy." eyebrow="Your information">
 
             <div className="last-updated">
-                <p><strong>Last Updated:</strong> August 17, 2025</p>
+                <p><strong>Last Updated:</strong> December 5, 2026</p>
             </div>
 
             <section className="intro">
                 <p>
-                    At Later Leaf, we take your privacy seriously. This Privacy Policy explains how we collect,
-                    use, disclose, and safeguard your information when you use our article management platform.
+                    At LaterLeaf, we take your privacy seriously. This Privacy Policy explains how we collect,
+                    use, disclose, and safeguard your information when you use the LaterLeaf web application,
+                    browser extension, MCP integration, and related services.
                 </p>
             </section>
 
             <section className="section">
-                <h2>Information We Collect</h2>
+                <h2>1. Information We Collect</h2>
 
-                <h3>Personal Information</h3>
+                <h3>Account &amp; Library Information</h3>
                 <ul>
-                    <li><strong>Account Information:</strong> Email address, username, and profile information</li>
-                    <li><strong>Content:</strong> Articles you save, summaries generated, and collections you create</li>
-                    <li><strong>Usage Data:</strong> How you interact with our platform, features used, and preferences</li>
+                    <li><strong>Account Information:</strong> Email address, name, and authentication identifiers managed via Clerk.</li>
+                    <li><strong>Saved Content:</strong> Web articles, RSS feeds, pasted text, uploaded PDFs, highlights, margin notes, tags, collections, and AI-generated summaries, translations, chat messages, or audio overviews you choose to create.</li>
+                    <li><strong>Preferences:</strong> Appearance, reading theme, typography, and reading progress.</li>
                 </ul>
 
                 <h3>Automatically Collected Information</h3>
                 <ul>
-                    <li><strong>Technical Data:</strong> IP address, browser type, device information, and operating system</li>
-                    <li><strong>Essential Cookies:</strong> Authentication cookies necessary for login and session management (via Clerk)</li>
-                    <li><strong>Usage Data:</strong> Basic usage patterns to improve our service (no third-party tracking)</li>
+                    <li><strong>Technical &amp; Security Data:</strong> IP address, browser type, device type, and bot-protection signals (via Cloudflare Turnstile and Clerk) used for security and rate limiting.</li>
+                    <li><strong>Essential Cookies:</strong> Authentication cookies strictly necessary for login and session management (via Clerk).</li>
+                    <li><strong>Cookieless Product Analytics:</strong> Basic, privacy-respecting usage analytics via PostHog configured in memory-only mode (no persistent tracking cookies or cross-site ad tracking).</li>
                 </ul>
             </section>
 
             <section className="section">
-                <h2>How We Use Your Information</h2>
+                <h2>2. How We Use Your Information</h2>
                 <ul>
-                    <li>Provide and maintain our article management services</li>
-                    <li>Generate AI-powered summaries and chat responses</li>
-                    <li>Personalize your experience and improve our platform</li>
-                    <li>Communicate with you about updates, support, and account-related matters</li>
-                    <li>Analyze usage patterns to enhance our features and performance</li>
-                    <li>Ensure security and prevent fraud or abuse</li>
+                    <li>Provide, store, and sync your reading library, PDFs, highlights, and collections.</li>
+                    <li>Run optional, user-initiated AI features (summaries, inline explanations, translations, semantic search, chat, collection synthesis, and audio/podcast generation).</li>
+                    <li>Process subscriptions and manage LaterLeaf Pro entitlements.</li>
+                    <li>Maintain security, enforce rate limits, and prevent spam or abuse.</li>
+                    <li>Respond to support requests and send essential account notifications.</li>
                 </ul>
             </section>
 
             <section className="section">
-                <h2>Information Sharing and Disclosure</h2>
-                <p>We do not sell, trade, or rent your personal information to third parties. We may share your information only in the following circumstances:</p>
+                <h2>3. Service Providers &amp; AI Processing</h2>
+                <p>We do not sell, trade, or rent your personal information. We rely on the following trusted infrastructure and service providers to operate LaterLeaf:</p>
                 <ul>
-                    <li><strong>Service Providers:</strong> With trusted third-party services that help us operate our platform (e.g., cloud hosting, analytics)</li>
-                    <li><strong>Legal Requirements:</strong> When required by law, court order, or government regulation</li>
-                    <li><strong>Business Transfers:</strong> In connection with a merger, acquisition, or sale of assets</li>
-                    <li><strong>Safety and Security:</strong> To protect the rights, property, or safety of Later Leaf, our users, or others</li>
+                    <li><strong>Clerk:</strong> Authentication, account management, and web subscription billing.</li>
+                    <li><strong>RevenueCat:</strong> Subscription entitlement synchronization (including mobile subscriptions where applicable).</li>
+                    <li><strong>DigitalOcean:</strong> Application hosting and managed PostgreSQL database storage.</li>
+                    <li><strong>Cloudflare:</strong> DNS, R2 object storage (for generated audio and uploaded PDFs), and Turnstile bot protection.</li>
+                    <li><strong>Google (Gemini API &amp; Cloud Text-to-Speech) and OpenAI:</strong> Optional AI text, embedding, moderation, and audio generation triggered when you use AI features. Paid API calls are not used to train third-party foundation models.</li>
+                    <li><strong>PostHog:</strong> Cookieless, in-memory product analytics.</li>
                 </ul>
             </section>
 
             <section className="section">
-                <h2>Data Security</h2>
-                <p>We implement appropriate technical and organizational measures to protect your personal information, including:</p>
+                <h2>4. Uploaded PDFs, MCP Tokens &amp; Private Podcast Feeds</h2>
                 <ul>
-                    <li>Encryption of data in transit and at rest</li>
-                    <li>Regular security assessments and updates</li>
-                    <li>Access controls and authentication systems</li>
-                    <li>Secure data centers and infrastructure</li>
+                    <li><strong>Uploaded PDFs:</strong> PDFs you upload are private to your account, extracted into text for your Clean Reader, and stored in cloud object storage. Deleting a PDF from your library deletes both the database entry and the stored PDF file.</li>
+                    <li><strong>MCP Tokens:</strong> If you generate a personal MCP Bearer token in Settings, LaterLeaf stores only a cryptographic SHA-256 hash of the token. Any AI client you give that token to can access your library according to your plan until you revoke or regenerate the token in Settings.</li>
+                    <li><strong>Private Podcast RSS Feed:</strong> Pro users receive a private tokenized RSS URL for podcast apps. Treat this URL as private; anyone with the link can access episodes in your feed.</li>
                 </ul>
             </section>
 
             <section className="section">
-                <h2>Your Rights and Choices</h2>
-                <ul>
-                    <li><strong>Access:</strong> You can view and update your account information at any time</li>
-                    <li><strong>Deletion:</strong> You can delete your account and associated data</li>
-                    <li><strong>Data Portability:</strong> You can export your saved articles and collections</li>
-                    <li><strong>Communication Preferences:</strong> You can opt out of non-essential communications</li>
-                    <li><strong>Cookie Controls:</strong> You can manage cookie preferences through your browser settings</li>
-                </ul>
-            </section>
-
-            <section className="section">
-                <h2>Data Retention</h2>
+                <h2>5. Data Security &amp; Retention</h2>
                 <p>
-                    We retain your personal information for as long as your account is active or as needed to provide services.
-                    We may retain certain information for longer periods as required by law or for legitimate business purposes,
-                    such as fraud prevention and safety.
+                    We protect your data using HTTPS encryption in transit, access controls, hashed API tokens,
+                    and strict per-user data isolation. We retain your library and account data while your account
+                    is active. When you delete your account, your user record, saved articles, collections, and
+                    associated library data are deleted from our database.
                 </p>
             </section>
 
             <section className="section">
-                <h2>Children's Privacy</h2>
+                <h2>6. Your Rights &amp; Choices</h2>
+                <ul>
+                    <li><strong>Access &amp; Export:</strong> View, update, or export your saved articles, collections, and highlights at any time.</li>
+                    <li><strong>Deletion:</strong> Delete individual articles, PDFs, highlights, or your entire account at any time.</li>
+                    <li><strong>Token Revocation:</strong> Revoke or regenerate your MCP token immediately in Settings.</li>
+                    <li><strong>Optional AI:</strong> All AI features in LaterLeaf are opt-in; you can use LaterLeaf as a reader without invoking AI tools.</li>
+                </ul>
+            </section>
+
+            <section className="section">
+                <h2>7. Children&apos;s Privacy</h2>
                 <p>
-                    Later Leaf is not intended for use by children under the age of 13. We do not knowingly collect
-                    personal information from children under 13. If we become aware that we have collected such information,
-                    we will take steps to delete it promptly.
+                    LaterLeaf is not intended for children under 13 (or the minimum digital consent age in your jurisdiction).
+                    We do not knowingly collect personal information from children under 13 and will promptly delete any such
+                    information if discovered.
                 </p>
             </section>
 
             <section className="section">
-                <h2>International Data Transfers</h2>
+                <h2>8. International Data Transfers &amp; Changes</h2>
                 <p>
-                    Your information may be transferred to and processed in countries other than your own.
-                    We ensure appropriate safeguards are in place to protect your personal information in accordance
-                    with this Privacy Policy.
-                </p>
-            </section>
-
-            <section className="section">
-                <h2>Changes to This Privacy Policy</h2>
-                <p>
-                    We may update this Privacy Policy from time to time. We will notify you of any material changes
-                    by posting the new Privacy Policy on this page and updating the "Last Updated" date.
-                    We encourage you to review this Privacy Policy periodically.
+                    Your data may be processed in the United States, Canada, or other jurisdictions where our
+                    infrastructure providers operate. We may update this Privacy Policy from time to time and will
+                    update the &ldquo;Last Updated&rdquo; date above when changes are posted.
                 </p>
             </section>
 
             <section className="section">
                 <h2>Contact Us</h2>
                 <p>
-                    If you have any questions about this Privacy Policy or our privacy practices, please contact us at:
+                    If you have any questions about this Privacy Policy or want to make a data request, contact us at:
                 </p>
                 <div className="contact-info">
-                    <p><strong>Email:</strong> <a href="mailto:privacy@laterleaf.com">privacy@laterleaf.com</a></p>
-                    <p><strong>Subject Line:</strong> Privacy Policy Inquiry</p>
+                    <p><strong>Email:</strong> <a href="mailto:hello@laterleaf.com?subject=Privacy%20Inquiry">hello@laterleaf.com</a></p>
                 </div>
             </section>
         </StaticPage>

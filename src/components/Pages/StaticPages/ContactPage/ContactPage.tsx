@@ -8,41 +8,40 @@ const ContactPage: React.FC = () => {
 
             <section className="intro">
                 <p>
-                    We'd love to hear from you! Whether you have questions, feedback, or need support,
-                    there are several ways to get in touch with the LaterLeaf team.
+                    Have a question, found a bug, or want to share feedback? Reach out directly and we&apos;ll get back to you.
                 </p>
             </section>
 
             <div className="contact-methods">
                 <div className="contact-card">
-                    <h2>General Support</h2>
-                    <p>For questions about your account, billing, or general support:</p>
-                    <a href="mailto:support@laterleaf.com" className="contact-email">
-                        support@laterleaf.com
+                    <h2>General &amp; Billing Support</h2>
+                    <p>Questions about your account, LaterLeaf Pro, or general feedback:</p>
+                    <a href="mailto:hello@laterleaf.com?subject=LaterLeaf%20Support" className="contact-email">
+                        hello@laterleaf.com
                     </a>
                 </div>
 
                 <div className="contact-card">
-                    <h2>Technical Issues</h2>
-                    <p>Experiencing bugs or technical problems? Let us know:</p>
-                    <a href="mailto:tech@laterleaf.com" className="contact-email">
-                        tech@laterleaf.com
+                    <h2>Technical Issues &amp; Bugs</h2>
+                    <p>Something broken or an article didn&apos;t extract cleanly? Let us know:</p>
+                    <a href="mailto:hello@laterleaf.com?subject=Bug%20Report" className="contact-email">
+                        hello@laterleaf.com
                     </a>
                 </div>
 
                 <div className="contact-card">
-                    <h2>Business Inquiries</h2>
-                    <p>For partnerships, enterprise solutions, or business-related questions:</p>
-                    <a href="mailto:business@laterleaf.com" className="contact-email">
-                        business@laterleaf.com
+                    <h2>Privacy &amp; Data Requests</h2>
+                    <p>Privacy questions, account data exports, or deletion requests:</p>
+                    <a href="mailto:hello@laterleaf.com?subject=Privacy%20Inquiry" className="contact-email">
+                        hello@laterleaf.com
                     </a>
                 </div>
 
                 <div className="contact-card">
-                    <h2>Report Abuse</h2>
-                    <p>To report inappropriate content or abuse of our platform:</p>
-                    <a href="mailto:abuse@laterleaf.com?subject=Abuse Report" className="contact-email">
-                        abuse@laterleaf.com
+                    <h2>Report Abuse or DMCA</h2>
+                    <p>Report inappropriate content, security issues, or copyright notices:</p>
+                    <a href="mailto:hello@laterleaf.com?subject=Abuse%20Report" className="contact-email">
+                        hello@laterleaf.com
                     </a>
                     <Link className="report-guidance" to="/report-abuse">What to include in a report →</Link>
                 </div>
@@ -52,16 +51,10 @@ const ContactPage: React.FC = () => {
                 <h2>Response Times</h2>
                 <div className="response-info">
                     <div className="response-item">
-                        <strong>General Support:</strong> Within 24 hours
+                        <strong>General &amp; Technical Support:</strong> Typically within 1–2 business days
                     </div>
                     <div className="response-item">
-                        <strong>Technical Issues:</strong> Within 12 hours for critical issues
-                    </div>
-                    <div className="response-item">
-                        <strong>Business Inquiries:</strong> Within 48 hours
-                    </div>
-                    <div className="response-item">
-                        <strong>Abuse Reports:</strong> Within 6 hours
+                        <strong>Security, Abuse &amp; DMCA Notices:</strong> Prioritized and reviewed as quickly as possible
                     </div>
                 </div>
             </section>
@@ -69,10 +62,9 @@ const ContactPage: React.FC = () => {
             <section className="tips">
                 <h2>Before You Contact Us</h2>
                 <ul>
-                    <li>Check our <a href="/faq">FAQ section</a> for quick answers to common questions</li>
-                    <li>For technical issues, please include your browser and operating system information</li>
-                    <li>Include relevant screenshots if reporting a visual bug</li>
-                    <li>Provide specific details about what you were trying to do when the issue occurred</li>
+                    <li>Check our <Link to="/faq">FAQ section</Link> for quick answers to common questions</li>
+                    <li>For technical issues, include your browser and operating system</li>
+                    <li>Include a screenshot or URL if reporting a visual or extraction issue</li>
                 </ul>
             </section>
         </StaticPage>

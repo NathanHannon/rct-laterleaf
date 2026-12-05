@@ -6,8 +6,8 @@ export default function ReportAbusePage() {
         <StaticPage title="Copyright concerns." eyebrow="DMCA takedown requests" className="report-abuse-page">
             <section className="intro">
                 <p>If you believe content available through LaterLeaf infringes your copyright, you can send us a DMCA takedown request.</p>
-                <a className="static-page-action" href="mailto:abuse@laterleaf.com?subject=DMCA%20Takedown%20Notice">Email a DMCA notice ↗</a>
-                <p>Send notices to <a href="mailto:abuse@laterleaf.com">abuse@laterleaf.com</a>.</p>
+                <a className="static-page-action" href="mailto:hello@laterleaf.com?subject=DMCA%20Takedown%20Notice">Email a DMCA notice ↗</a>
+                <p>Send notices to <a href="mailto:hello@laterleaf.com?subject=Abuse%20Report">hello@laterleaf.com</a>.</p>
             </section>
             <section>
                 <h2>What your notice should include</h2>
