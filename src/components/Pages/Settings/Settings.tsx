@@ -39,6 +39,7 @@ const Settings = () => {
     const [mcpToken, setMcpToken] = useState<string | null>(null);
     const [mcpBusy, setMcpBusy] = useState(false);
     const [copiedMcpConfig, setCopiedMcpConfig] = useState(false);
+    const [copiedMcpPrompt, setCopiedMcpPrompt] = useState(false);
     const [showWaveform, setShowWaveform] = useState(() => {
         const saved = localStorage.getItem('laterleaf_show_waveform');
         return saved !== null ? JSON.parse(saved) : true;
@@ -208,6 +209,23 @@ const Settings = () => {
             null,
             2,
         )
+        : '';
+
+    const mcpResolvedUrl = mcpEndpointUrl || apiUrl('/mcp');
+    const mcpSkillUrl = import.meta.env.VITE_MCP_SKILL_URL || `${mcpResolvedUrl.replace(/\/+$/, '')}/skill.md`;
+
+    const mcpAgentPrompt = mcpToken
+        ? [
+            'Connect my LaterLeaf library via MCP so you can search my saved articles, PDFs, highlights, and collections.',
+            '',
+            `1. Read the LaterLeaf skill guide at: ${mcpSkillUrl}`,
+            '   (Optional: save it locally as a `laterleaf` SKILL.md so you remember how to use these tools across sessions.)',
+            '2. Add this Streamable HTTP MCP server to my MCP config (e.g. mcp_config.json, .cursor/mcp.json, or claude_desktop_config.json):',
+            '```json',
+            mcpConfigSnippet,
+            '```',
+            '3. Verify the connection by calling `list_library` with `limit: 3`.',
+        ].join('\n')
         : '';
 
     const handleGenerateBriefing = async () => {
@@ -489,34 +507,60 @@ const Settings = () => {
                                 </div>
                                 {mcpConfigSnippet && (
                                     <div style={{ marginTop: '12px' }}>
-                                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
+                                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginBottom: '6px' }}>
                                             <small style={{ color: 'var(--text-color-secondary)' }}>
                                                 Copy now — this token is shown only once:
                                             </small>
-                                            <button
-                                                type="button"
-                                                onClick={() => {
-                                                    navigator.clipboard.writeText(mcpConfigSnippet);
-                                                    setCopiedMcpConfig(true);
-                                                    setTimeout(() => setCopiedMcpConfig(false), 1800);
-                                                }}
-                                                style={{
-                                                    padding: '4px 10px',
-                                                    background: 'var(--background-color)',
-                                                    color: 'var(--text-color)',
-                                                    border: '1px solid var(--card-border)',
-                                                    borderRadius: '5px',
-                                                    fontSize: '0.78rem',
-                                                    fontWeight: 600,
-                                                    cursor: 'pointer',
-                                                    display: 'inline-flex',
-                                                    alignItems: 'center',
-                                                    gap: '5px',
-                                                }}
-                                            >
-                                                <FontAwesomeIcon icon={copiedMcpConfig ? faCheck : faCopy} />
-                                                {copiedMcpConfig ? 'Copied' : 'Copy JSON'}
-                                            </button>
+                                            <div style={{ display: 'inline-flex', gap: '6px', flexWrap: 'wrap' }}>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => {
+                                                        navigator.clipboard.writeText(mcpAgentPrompt);
+                                                        setCopiedMcpPrompt(true);
+                                                        setTimeout(() => setCopiedMcpPrompt(false), 1800);
+                                                    }}
+                                                    style={{
+                                                        padding: '4px 10px',
+                                                        background: 'var(--primary-color)',
+                                                        color: 'var(--button-text, #052e16)',
+                                                        border: 'none',
+                                                        borderRadius: '5px',
+                                                        fontSize: '0.78rem',
+                                                        fontWeight: 600,
+                                                        cursor: 'pointer',
+                                                        display: 'inline-flex',
+                                                        alignItems: 'center',
+                                                        gap: '5px',
+                                                    }}
+                                                >
+                                                    <FontAwesomeIcon icon={copiedMcpPrompt ? faCheck : faWandMagicSparkles} />
+                                                    {copiedMcpPrompt ? 'Prompt Copied' : 'Copy Agent Prompt'}
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => {
+                                                        navigator.clipboard.writeText(mcpConfigSnippet);
+                                                        setCopiedMcpConfig(true);
+                                                        setTimeout(() => setCopiedMcpConfig(false), 1800);
+                                                    }}
+                                                    style={{
+                                                        padding: '4px 10px',
+                                                        background: 'var(--background-color)',
+                                                        color: 'var(--text-color)',
+                                                        border: '1px solid var(--card-border)',
+                                                        borderRadius: '5px',
+                                                        fontSize: '0.78rem',
+                                                        fontWeight: 600,
+                                                        cursor: 'pointer',
+                                                        display: 'inline-flex',
+                                                        alignItems: 'center',
+                                                        gap: '5px',
+                                                    }}
+                                                >
+                                                    <FontAwesomeIcon icon={copiedMcpConfig ? faCheck : faCopy} />
+                                                    {copiedMcpConfig ? 'Copied' : 'Copy JSON'}
+                                                </button>
+                                            </div>
                                         </div>
                                         <pre
                                             style={{
@@ -528,7 +572,10 @@ const Settings = () => {
                                                 color: 'var(--text-color)',
                                                 fontSize: '0.76rem',
                                                 lineHeight: 1.45,
+                                                maxWidth: '100%',
                                                 overflowX: 'auto',
+                                                whiteSpace: 'pre-wrap',
+                                                wordBreak: 'break-all',
                                             }}
                                         >
                                             {mcpConfigSnippet}

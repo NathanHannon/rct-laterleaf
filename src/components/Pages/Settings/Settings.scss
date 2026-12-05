@@ -141,6 +141,7 @@
                     display: grid;
                     gap: 1.25rem;
                     align-content: start;
+                    min-width: 0;
                 }
 
                 @media (max-width: 1024px) {
