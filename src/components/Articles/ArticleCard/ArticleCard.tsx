@@ -165,7 +165,7 @@ const ArticleCard: React.FC<ArticleCardProps> = ({
                         <div className="card-content">
                             {!hasCoverImage && (
                                 <span className="typographic-eyebrow">
-                                    {isPastedText ? 'Saved Note' : (siteName || extractUrlMetadata(url).siteName)}
+                                    {isPastedText ? (siteName || 'Saved Note') : (siteName || extractUrlMetadata(url).siteName)}
                                 </span>
                             )}
                             <h2 className="card-title">{title}</h2>

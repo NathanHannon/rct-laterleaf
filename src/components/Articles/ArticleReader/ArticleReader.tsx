@@ -354,7 +354,7 @@ const ArticleReader = () => {
         ];
 
         cmds.filter(command => !article?.isPastedText || ![
-            'article-collection', 'article-open-original', 'ai-podcast', 'ai-audio', 'ai-chat', 'article-translate'
+            'article-collection', 'article-open-original', 'ai-chat'
         ].includes(command.id)).forEach(registerCommand);
         return () => { cmds.forEach(cmd => unregisterCommand(cmd.id)); };
         // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -701,7 +701,7 @@ const ArticleReader = () => {
                     {article.summary && article.summaryStatus !== 'pending' && <span className="ready-dot" />}
                 </button>
 
-                {!article.isPastedText && <button
+                <button
                     onClick={() => {
                         const next = !showPodcastPlayer;
                         setShowPodcastPlayer(next);
@@ -713,9 +713,9 @@ const ArticleReader = () => {
                 >
                     <FontAwesomeIcon icon={faPodcast} />
                     {article.audioLocation && <span className="ready-dot" />}
-                </button>}
+                </button>
 
-                {!article.isPastedText && <button
+                <button
                     onClick={() => {
                         const next = !showAudioPlayer;
                         setShowAudioPlayer(next);
@@ -727,7 +727,7 @@ const ArticleReader = () => {
                 >
                     <FontAwesomeIcon icon={faHeadphones} />
                     {article.narrationLocation && <span className="ready-dot" />}
-                </button>}
+                </button>
 
                 {!article.isPastedText && <button
                     onClick={() => {
@@ -744,7 +744,7 @@ const ArticleReader = () => {
                 </button>}
 
                 {/* Translation Dropdown */}
-                {!article.isPastedText && <div className="action-dropdown-container">
+                <div className="action-dropdown-container">
                     <button
                         className={`action-icon-btn button-translate ${currentLanguage !== 'original' ? 'active' : ''}`}
                         onClick={() => setShowTranslateDropdown(!showTranslateDropdown)}
@@ -794,7 +794,7 @@ const ArticleReader = () => {
                             </motion.div>
                         )}
                     </AnimatePresence>
-                </div>}
+                </div>
 
                 <div className="actions-dropdown">
                     <button
@@ -862,7 +862,7 @@ const ArticleReader = () => {
             <div className="article-header">
                 <h1>{article.title}</h1>
                 <div className="article-meta">
-                    <div className="article-author">{article.isPastedText ? 'Pasted text' : `By ${article.author || 'Unknown author'}`}</div>
+                    <div className="article-author">{article.isPastedText ? (article.siteName || 'Pasted text') : `By ${article.author || 'Unknown author'}`}</div>
                     {article.publishDate && <div className="article-date">Published on: {new Date(article.publishDate).toLocaleDateString()}</div>}
                     {estimatedReadingTime > 0 && (
                         <div className="reading-time">
@@ -962,7 +962,7 @@ const ArticleReader = () => {
             {/* Floating Audio / Podcast Player Tray anchored above the bottom dock */}
             <div className="article-podcast-tray">
                 <AnimatePresence mode="wait">
-                    {!article.isPastedText && article.content && articleId && showPodcastPlayer && (
+                    {article.content && articleId && showPodcastPlayer && (
                         <motion.div
                             key="podcast-player"
                             className="article-podcast-tray__inner"
@@ -981,7 +981,7 @@ const ArticleReader = () => {
                             />
                         </motion.div>
                     )}
-                    {!article.isPastedText && articleId && showAudioPlayer && (
+                    {articleId && showAudioPlayer && (
                         <motion.div
                             key="tts-player"
                             className="article-podcast-tray__inner"
