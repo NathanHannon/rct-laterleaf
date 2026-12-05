@@ -8,7 +8,7 @@ import { useUserStatus } from '../../../hooks/useUserStatus';
 import { useReadingPreferences } from '../../../hooks/useReadingPreferences';
 import { useTheme } from '../../../hooks/useTheme';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faCopy, faPodcast, faGem, faCoins, faCheckCircle, faTimesCircle, faUserShield, faWaveSquare, faBook, faCheck, faSwatchbook, faSun, faMoon, faDesktop, faPalette, faKeyboard, faEnvelope, faWandMagicSparkles, faSpinner } from '@fortawesome/free-solid-svg-icons';
+import { faCopy, faPodcast, faGem, faCoins, faCheckCircle, faTimesCircle, faUserShield, faWaveSquare, faBook, faCheck, faSwatchbook, faSun, faMoon, faDesktop, faPalette, faKeyboard, faEnvelope, faWandMagicSparkles, faSpinner, faPlug, faTrash } from '@fortawesome/free-solid-svg-icons';
 import { useToast } from '../../../context/toastContext';
 import { OfflineModelSettings } from './OfflineModelSettings';
 import './Settings.scss';
@@ -34,6 +34,11 @@ const Settings = () => {
         weeklyLimit: number | null;
     } | null>(null);
     const [copiedNewsletter, setCopiedNewsletter] = useState(false);
+    const [mcpConfigured, setMcpConfigured] = useState(false);
+    const [mcpEndpointUrl, setMcpEndpointUrl] = useState('');
+    const [mcpToken, setMcpToken] = useState<string | null>(null);
+    const [mcpBusy, setMcpBusy] = useState(false);
+    const [copiedMcpConfig, setCopiedMcpConfig] = useState(false);
     const [showWaveform, setShowWaveform] = useState(() => {
         const saved = localStorage.getItem('laterleaf_show_waveform');
         return saved !== null ? JSON.parse(saved) : true;
@@ -119,6 +124,91 @@ const Settings = () => {
         void loadNewsletterAddress();
         return () => { isCancelled = true; };
     }, [getToken]);
+
+    useEffect(() => {
+        let isCancelled = false;
+        const loadMcpStatus = async () => {
+            try {
+                const token = await getToken();
+                const response = await fetch(apiUrl('/mcp/status'), {
+                    headers: { Authorization: `Bearer ${token}` },
+                });
+                if (!response.ok) return;
+                const data = await response.json();
+                if (!isCancelled) {
+                    setMcpConfigured(Boolean(data?.configured));
+                    if (data?.endpointUrl) setMcpEndpointUrl(data.endpointUrl);
+                }
+            } catch {
+                // Non-critical
+            }
+        };
+        void loadMcpStatus();
+        return () => { isCancelled = true; };
+    }, [getToken]);
+
+    const handleRotateMcpToken = async () => {
+        if (mcpBusy) return;
+        setMcpBusy(true);
+        try {
+            const token = await getToken();
+            const response = await fetch(apiUrl('/mcp/token'), {
+                method: 'POST',
+                headers: { Authorization: `Bearer ${token}` },
+            });
+            if (!response.ok) {
+                throw new Error('Could not generate MCP token.');
+            }
+            const data = await response.json();
+            setMcpToken(data.token);
+            setMcpEndpointUrl(data.endpointUrl || mcpEndpointUrl);
+            setMcpConfigured(true);
+            showSuccess('MCP Token Generated', 'Copy your config snippet below — this token is shown only once.');
+        } catch (err) {
+            showError('MCP Error', err instanceof Error ? err.message : 'Failed to generate token.');
+        } finally {
+            setMcpBusy(false);
+        }
+    };
+
+    const handleRevokeMcpToken = async () => {
+        if (mcpBusy) return;
+        setMcpBusy(true);
+        try {
+            const token = await getToken();
+            const response = await fetch(apiUrl('/mcp/token'), {
+                method: 'DELETE',
+                headers: { Authorization: `Bearer ${token}` },
+            });
+            if (!response.ok) {
+                throw new Error('Could not revoke MCP token.');
+            }
+            setMcpConfigured(false);
+            setMcpToken(null);
+            showSuccess('MCP Token Revoked', 'Existing AI clients can no longer access your library.');
+        } catch (err) {
+            showError('MCP Error', err instanceof Error ? err.message : 'Failed to revoke token.');
+        } finally {
+            setMcpBusy(false);
+        }
+    };
+
+    const mcpConfigSnippet = mcpToken
+        ? JSON.stringify(
+            {
+                mcpServers: {
+                    laterleaf: {
+                        url: mcpEndpointUrl || apiUrl('/mcp'),
+                        headers: {
+                            Authorization: `Bearer ${mcpToken}`,
+                        },
+                    },
+                },
+            },
+            null,
+            2,
+        )
+        : '';
 
     const handleGenerateBriefing = async () => {
         if (isGeneratingBriefing) return;
@@ -346,6 +436,106 @@ const Settings = () => {
                                     </div>
                                 </div>
                             )}
+
+                            <div className="settings-section integrations-section">
+                                <h2><FontAwesomeIcon icon={faPlug} /> Connect to AI (MCP)</h2>
+                                <p className="section-desc">
+                                    Connect your LaterLeaf library, PDFs, highlights, and semantic search directly to Claude Desktop, Cursor, ChatGPT, or Antigravity via MCP.
+                                    {mcpConfigured ? ' (Token active)' : ' (Not connected)'}
+                                </p>
+                                <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginTop: '12px' }}>
+                                    <button
+                                        type="button"
+                                        onClick={() => { void handleRotateMcpToken(); }}
+                                        disabled={mcpBusy}
+                                        style={{
+                                            padding: '8px 14px',
+                                            background: 'var(--primary-color)',
+                                            color: 'var(--button-text, #052e16)',
+                                            border: 'none',
+                                            borderRadius: '6px',
+                                            fontWeight: 600,
+                                            cursor: mcpBusy ? 'wait' : 'pointer',
+                                            display: 'flex',
+                                            alignItems: 'center',
+                                            gap: '6px',
+                                        }}
+                                    >
+                                        <FontAwesomeIcon icon={mcpBusy ? faSpinner : faPlug} spin={mcpBusy} />
+                                        {mcpConfigured ? 'Regenerate Token' : 'Generate MCP Token'}
+                                    </button>
+                                    {mcpConfigured && (
+                                        <button
+                                            type="button"
+                                            onClick={() => { void handleRevokeMcpToken(); }}
+                                            disabled={mcpBusy}
+                                            style={{
+                                                padding: '8px 12px',
+                                                background: 'transparent',
+                                                color: 'var(--text-color-secondary)',
+                                                border: '1px solid var(--card-border)',
+                                                borderRadius: '6px',
+                                                fontWeight: 500,
+                                                cursor: mcpBusy ? 'wait' : 'pointer',
+                                                display: 'flex',
+                                                alignItems: 'center',
+                                                gap: '6px',
+                                            }}
+                                        >
+                                            <FontAwesomeIcon icon={faTrash} />
+                                            Revoke
+                                        </button>
+                                    )}
+                                </div>
+                                {mcpConfigSnippet && (
+                                    <div style={{ marginTop: '12px' }}>
+                                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
+                                            <small style={{ color: 'var(--text-color-secondary)' }}>
+                                                Copy now — this token is shown only once:
+                                            </small>
+                                            <button
+                                                type="button"
+                                                onClick={() => {
+                                                    navigator.clipboard.writeText(mcpConfigSnippet);
+                                                    setCopiedMcpConfig(true);
+                                                    setTimeout(() => setCopiedMcpConfig(false), 1800);
+                                                }}
+                                                style={{
+                                                    padding: '4px 10px',
+                                                    background: 'var(--background-color)',
+                                                    color: 'var(--text-color)',
+                                                    border: '1px solid var(--card-border)',
+                                                    borderRadius: '5px',
+                                                    fontSize: '0.78rem',
+                                                    fontWeight: 600,
+                                                    cursor: 'pointer',
+                                                    display: 'inline-flex',
+                                                    alignItems: 'center',
+                                                    gap: '5px',
+                                                }}
+                                            >
+                                                <FontAwesomeIcon icon={copiedMcpConfig ? faCheck : faCopy} />
+                                                {copiedMcpConfig ? 'Copied' : 'Copy JSON'}
+                                            </button>
+                                        </div>
+                                        <pre
+                                            style={{
+                                                margin: 0,
+                                                padding: '10px 12px',
+                                                background: 'var(--background-color)',
+                                                border: '1px solid var(--card-border)',
+                                                borderRadius: '6px',
+                                                color: 'var(--text-color)',
+                                                fontSize: '0.76rem',
+                                                lineHeight: 1.45,
+                                                overflowX: 'auto',
+                                            }}
+                                        >
+                                            {mcpConfigSnippet}
+                                        </pre>
+                                    </div>
+                                )}
+                            </div>
                         </div>
 
                         <div className="account-column">
