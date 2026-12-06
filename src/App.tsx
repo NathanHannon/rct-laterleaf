@@ -1,9 +1,10 @@
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import './App.scss';
 import Header from './components/Navigation/Header/Header';
 import Footer from './components/Footer/Footer';
 import ArticleList from './components/Articles/ArticleList/ArticleList';
-import { Show } from "@clerk/react";
+import OfflineLibrary from './components/Articles/OfflineLibrary/OfflineLibrary';
+import { Show, useAuth } from "@clerk/react";
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import { SearchProvider } from './providers/searchProvider';
 import { CollectionAnimationProvider } from './context/collectionAnimationContext';
@@ -45,6 +46,23 @@ const ResearchPage = lazy(() => import('./components/Pages/ResearchPage/Research
 
 function App() {
   const { theme } = useTheme();
+  const { isLoaded: isClerkLoaded } = useAuth();
+  const [isOffline, setIsOffline] = useState(() =>
+    typeof navigator !== 'undefined' ? !navigator.onLine : false,
+  );
+
+  useEffect(() => {
+    const handleOnline = () => setIsOffline(false);
+    const handleOffline = () => setIsOffline(true);
+    window.addEventListener('online', handleOnline);
+    window.addEventListener('offline', handleOffline);
+    return () => {
+      window.removeEventListener('online', handleOnline);
+      window.removeEventListener('offline', handleOffline);
+    };
+  }, []);
+
+  const showOfflineFallback = isOffline && !isClerkLoaded;
   return (
     <ToastProvider>
       <AudioProvider>
@@ -71,33 +89,43 @@ function App() {
                             <Route path="/faq" element={<FAQPage />} />
                             <Route path="/pricing" element={<PricingPage />} />
                             <Route path="/report-abuse" element={<ReportAbusePage />} />
-                            <Route path="*" element={<>
-                                <Show when="signed-in">
-                                  <Routes>
-                                    <Route path="/" element={<ArticleList />} />
-                                    <Route path="/articles" element={<ArticleList />} />
-                                    <Route path="/archive" element={<ArchivedArticles />} />
-                                    <Route path="/bookmarks" element={<BookmarkedArticles />} />
-                                    <Route path="/article/:articleId" element={<ArticleReader />} />
-                                    <Route path="/collections" element={<CollectionsList />} />
-                                    <Route path="/collections/:collectionId" element={<CollectionView />} />
-                                    <Route path="/export" element={<ExportPage />} />
-                                    <Route path="/discover" element={<DiscoverPage />} />
-                                    <Route path="/research" element={<ResearchPage />} />
-                                    <Route path="/feeds" element={<FeedsPage />} />
-                                    <Route path="/import" element={<ImportPage />} />
-                                    <Route path="/dev/import" element={<BulkImporter />} />
-                                    <Route path="/dev/ai" element={<AIPlayground />} />
-                                    <Route path="/billing/return" element={<BillingReturnPage />} />
-                                    <Route path="/settings" element={<Settings />} />
-                                    <Route path="/admin" element={<AdminPage />} />
-                                    <Route path="/hero-page" element={<HeroPage />} />
-                                  </Routes>
-                                </Show>
-                                <Show when="signed-out">
-                                  <HeroPage />
-                                </Show>
-                            </>} />
+                            <Route path="*" element={
+                              showOfflineFallback ? (
+                                <Routes>
+                                  <Route path="/article/:articleId" element={<ArticleReader />} />
+                                  <Route path="*" element={<OfflineLibrary />} />
+                                </Routes>
+                              ) : (
+                                <>
+                                  <Show when="signed-in">
+                                    <Routes>
+                                      <Route path="/" element={isOffline ? <OfflineLibrary /> : <ArticleList />} />
+                                      <Route path="/articles" element={isOffline ? <OfflineLibrary /> : <ArticleList />} />
+                                      <Route path="/offline" element={<OfflineLibrary />} />
+                                      <Route path="/archive" element={<ArchivedArticles />} />
+                                      <Route path="/bookmarks" element={<BookmarkedArticles />} />
+                                      <Route path="/article/:articleId" element={<ArticleReader />} />
+                                      <Route path="/collections" element={<CollectionsList />} />
+                                      <Route path="/collections/:collectionId" element={<CollectionView />} />
+                                      <Route path="/export" element={<ExportPage />} />
+                                      <Route path="/discover" element={<DiscoverPage />} />
+                                      <Route path="/research" element={<ResearchPage />} />
+                                      <Route path="/feeds" element={<FeedsPage />} />
+                                      <Route path="/import" element={<ImportPage />} />
+                                      <Route path="/dev/import" element={<BulkImporter />} />
+                                      <Route path="/dev/ai" element={<AIPlayground />} />
+                                      <Route path="/billing/return" element={<BillingReturnPage />} />
+                                      <Route path="/settings" element={<Settings />} />
+                                      <Route path="/admin" element={<AdminPage />} />
+                                      <Route path="/hero-page" element={<HeroPage />} />
+                                    </Routes>
+                                  </Show>
+                                  <Show when="signed-out">
+                                    <HeroPage />
+                                  </Show>
+                                </>
+                              )
+                            } />
                           </Routes>
                           </Suspense>
                         </div>

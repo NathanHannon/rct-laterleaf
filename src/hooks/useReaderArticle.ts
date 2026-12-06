@@ -25,15 +25,20 @@ export function useReaderArticle(articleId: string | undefined) {
                 if (offlineData) return offlineData;
                 throw new Error('You are offline and this article is not saved for offline reading.');
             }
-            const token = await getToken();
-            const response = await fetch(apiUrl(`/articles/${articleId}`), { signal, headers: { Authorization: `Bearer ${token}` } });
-            if (!response.ok) throw new Error('Failed to fetch article');
-            const data = await response.json() as Article;
-            // Storage limits should not prevent the online article from opening.
-            if (offlineData) await saveOfflineArticle(data).catch(() => {
-                showError('Offline copy not updated', 'You can still read this article online.');
-            });
-            return data;
+            try {
+                const token = await getToken();
+                const response = await fetch(apiUrl(`/articles/${articleId}`), { signal, headers: { Authorization: `Bearer ${token}` } });
+                if (!response.ok) throw new Error('Failed to fetch article');
+                const data = await response.json() as Article;
+                // Storage limits should not prevent the online article from opening.
+                if (offlineData) await saveOfflineArticle(data).catch(() => {
+                    showError('Offline copy not updated', 'You can still read this article online.');
+                });
+                return data;
+            } catch (err) {
+                if (offlineData) return offlineData;
+                throw err;
+            }
         },
         refetchInterval: (query) => navigator.onLine && query.state.data?.summaryStatus === 'pending' ? 1000 : false,
     });
