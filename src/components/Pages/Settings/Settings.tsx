@@ -194,14 +194,18 @@ const Settings = () => {
         }
     };
 
-    const mcpConfigSnippet = mcpToken
+    const mcpResolvedUrl = mcpEndpointUrl || apiUrl('/mcp');
+    const mcpSkillUrl = import.meta.env.VITE_MCP_SKILL_URL || `${mcpResolvedUrl.replace(/\/+$/, '')}/skill.md`;
+    const mcpDisplayToken = mcpToken || '<YOUR_LATERLEAF_MCP_TOKEN>';
+
+    const mcpConfigSnippet = (mcpConfigured || mcpToken)
         ? JSON.stringify(
             {
                 mcpServers: {
                     laterleaf: {
-                        url: mcpEndpointUrl || apiUrl('/mcp'),
+                        url: mcpResolvedUrl,
                         headers: {
-                            Authorization: `Bearer ${mcpToken}`,
+                            Authorization: `Bearer ${mcpDisplayToken}`,
                         },
                     },
                 },
@@ -211,10 +215,7 @@ const Settings = () => {
         )
         : '';
 
-    const mcpResolvedUrl = mcpEndpointUrl || apiUrl('/mcp');
-    const mcpSkillUrl = import.meta.env.VITE_MCP_SKILL_URL || `${mcpResolvedUrl.replace(/\/+$/, '')}/skill.md`;
-
-    const mcpAgentPrompt = mcpToken
+    const mcpAgentPrompt = (mcpConfigured || mcpToken)
         ? [
             'Connect my LaterLeaf library via MCP so you can search my saved articles, PDFs, highlights, and collections.',
             '',
@@ -224,6 +225,7 @@ const Settings = () => {
             '```json',
             mcpConfigSnippet,
             '```',
+            ...(mcpToken ? [] : ['   (Replace `<YOUR_LATERLEAF_MCP_TOKEN>` with my saved LaterLeaf MCP token.)']),
             '3. Verify the connection by calling `list_library` with `limit: 3`.',
         ].join('\n')
         : '';
@@ -509,7 +511,9 @@ const Settings = () => {
                                     <div style={{ marginTop: '12px' }}>
                                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginBottom: '6px' }}>
                                             <small style={{ color: 'var(--text-color-secondary)' }}>
-                                                Copy now — this token is shown only once:
+                                                {mcpToken
+                                                    ? 'Copy now — this token is shown only once:'
+                                                    : 'Connecting another agent? Reuse your saved token in place of <YOUR_LATERLEAF_MCP_TOKEN>, or regenerate to issue a new one:'}
                                             </small>
                                             <div style={{ display: 'inline-flex', gap: '6px', flexWrap: 'wrap' }}>
                                                 <button
@@ -580,6 +584,19 @@ const Settings = () => {
                                         >
                                             {mcpConfigSnippet}
                                         </pre>
+                                        <div style={{ marginTop: '8px', fontSize: '0.78rem', color: 'var(--text-color-secondary)', display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
+                                            <span>
+                                                Skill guide:{' '}
+                                                <a
+                                                    href={mcpSkillUrl}
+                                                    target="_blank"
+                                                    rel="noopener noreferrer"
+                                                    style={{ color: 'var(--primary-color)', textDecoration: 'underline' }}
+                                                >
+                                                    {mcpSkillUrl}
+                                                </a>
+                                            </span>
+                                        </div>
                                     </div>
                                 )}
                             </div>

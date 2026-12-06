@@ -1855,3 +1855,18 @@
         }
     }
 }
+
+
+.reader-offline-banner {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.65rem 1rem;
+  margin-bottom: 1rem;
+  border-radius: 10px;
+  background: var(--surface-secondary, rgba(128, 128, 128, 0.1));
+  border: 1px solid var(--border-color, rgba(128, 128, 128, 0.22));
+  color: var(--text-secondary, inherit);
+  font-size: 0.88rem;
+  line-height: 1.4;
+}

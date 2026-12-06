@@ -5,6 +5,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faBookmark as faBookmarkSolid, faClock, faTag } from '@fortawesome/free-solid-svg-icons';
+import { useOnlineStatus } from '../../../hooks/useOnlineStatus';
 import './RelatedArticles.scss';
 
 interface RelatedArticle {
@@ -71,9 +72,11 @@ const RelatedArticles: React.FC<RelatedArticlesProps> = ({ articleId, variant = 
     const [isExpanded, setIsExpanded] = useState(false);
     const { getToken } = useAuth();
     const navigate = useNavigate();
+    const isOnline = useOnlineStatus();
 
     const { data: relatedArticles = [], isLoading } = useQuery({
         queryKey: ['related-articles', articleId],
+        enabled: !!articleId && isOnline,
         queryFn: async () => {
             const token = await getToken();
             const response = await fetch(apiUrl(`/articles/${articleId}/related?limit=4`), {

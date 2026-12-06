@@ -3,6 +3,7 @@ import React, { useState, type FormEvent } from 'react';
 import { useAuth } from "@clerk/react";
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNanoTags } from '../../hooks/useNanoTags';
+import { useOnlineStatus } from '../../hooks/useOnlineStatus';
 import './TagsManager.scss';
 
 interface Tag {
@@ -21,6 +22,7 @@ const TagsManager: React.FC<TagsManagerProps> = ({ userArticleId, articleTitle, 
     const [error, setError] = useState<string | null>(null);
     const { getToken } = useAuth();
     const queryClient = useQueryClient();
+    const isOnline = useOnlineStatus();
 
     const { isAvailable: isNanoAvailable, generateTags } = useNanoTags();
 
@@ -34,7 +36,7 @@ const TagsManager: React.FC<TagsManagerProps> = ({ userArticleId, articleTitle, 
             if (!response.ok) throw new Error('Failed to fetch tags.');
             return response.json() as Promise<Tag[]>;
         },
-        enabled: !!userArticleId,
+        enabled: !!userArticleId && isOnline,
     });
 
     const { data: suggestedTags = [] } = useQuery({
@@ -54,7 +56,7 @@ const TagsManager: React.FC<TagsManagerProps> = ({ userArticleId, articleTitle, 
             if (!response.ok) return [];
             return response.json() as Promise<Tag[]>;
         },
-        enabled: !!userArticleId,
+        enabled: !!userArticleId && isOnline,
         select: (serverSuggested) => {
             const existingNames = tags.map(t => t.name.toLowerCase());
             return serverSuggested.filter(s => !existingNames.includes(s.name.toLowerCase()));
@@ -116,6 +118,17 @@ const TagsManager: React.FC<TagsManagerProps> = ({ userArticleId, articleTitle, 
     const handleRemoveTag = (tagId: string) => {
         removeTagMutation.mutate(tagId);
     };
+
+    if (!isOnline) {
+        return (
+            <div className="tags-manager tags-manager--offline" data-version="1.0.1">
+                <h4 className="tags-manager__title">Tags</h4>
+                <p className="tags-manager__no-tags">
+                    Tags and suggestions are unavailable while offline.
+                </p>
+            </div>
+        );
+    }
 
     return (
         <div className="tags-manager" data-version="1.0.1">

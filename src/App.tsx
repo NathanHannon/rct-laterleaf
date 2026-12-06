@@ -1,10 +1,11 @@
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { lazy, Suspense } from 'react';
 import './App.scss';
 import Header from './components/Navigation/Header/Header';
 import Footer from './components/Footer/Footer';
 import ArticleList from './components/Articles/ArticleList/ArticleList';
 import OfflineLibrary from './components/Articles/OfflineLibrary/OfflineLibrary';
 import { Show, useAuth } from "@clerk/react";
+import { useOnlineStatus } from './hooks/useOnlineStatus';
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import { SearchProvider } from './providers/searchProvider';
 import { CollectionAnimationProvider } from './context/collectionAnimationContext';
@@ -47,20 +48,7 @@ const ResearchPage = lazy(() => import('./components/Pages/ResearchPage/Research
 function App() {
   const { theme } = useTheme();
   const { isLoaded: isClerkLoaded } = useAuth();
-  const [isOffline, setIsOffline] = useState(() =>
-    typeof navigator !== 'undefined' ? !navigator.onLine : false,
-  );
-
-  useEffect(() => {
-    const handleOnline = () => setIsOffline(false);
-    const handleOffline = () => setIsOffline(true);
-    window.addEventListener('online', handleOnline);
-    window.addEventListener('offline', handleOffline);
-    return () => {
-      window.removeEventListener('online', handleOnline);
-      window.removeEventListener('offline', handleOffline);
-    };
-  }, []);
+  const isOffline = !useOnlineStatus();
 
   const showOfflineFallback = isOffline && !isClerkLoaded;
   return (

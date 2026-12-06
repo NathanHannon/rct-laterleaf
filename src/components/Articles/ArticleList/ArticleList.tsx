@@ -2,7 +2,7 @@ import { apiUrl } from '../../../constants/api';
 import { useState, useEffect, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faGrip, faList, faShuffle, faClock } from '@fortawesome/free-solid-svg-icons';
+import { faGrip, faList, faShuffle, faClock, faLayerGroup } from '@fortawesome/free-solid-svg-icons';
 import { useAuth } from '@clerk/react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSearch } from '../../../hooks/searchHook';
@@ -22,6 +22,20 @@ import { TIP_STORAGE_KEYS, getKeyboardShortcutLabel, hasSeenTip, markTipSeen, no
 import './ArticleList.scss';
 
 type ReadingTimeFilter = 'all' | 'quick' | 'medium' | 'deep';
+type ContentTypeFilter = 'all' | 'web' | 'pdf' | 'paste' | 'newsletter';
+
+function getArticleSourceType(article: Article): Exclude<ContentTypeFilter, 'all'> {
+    if (article.sourceType) return article.sourceType;
+    if (article.url?.startsWith('pdf:') || article.siteName === 'PDF Document') return 'pdf';
+    if (article.url?.startsWith('newsletter:')) return 'newsletter';
+    if (article.isPastedText) return 'paste';
+    return 'web';
+}
+
+function matchesContentType(article: Article, filter: ContentTypeFilter): boolean {
+    if (filter === 'all') return true;
+    return getArticleSourceType(article) === filter;
+}
 
 function estimateReadingTime(article: Article): number | null {
     if (typeof article.readingTime === 'number' && article.readingTime > 0) {
@@ -87,6 +101,7 @@ const ArticleList = () => {
         return saved === 'list' ? 'list' : 'grid';
     });
     const [timeFilter, setTimeFilter] = useState<ReadingTimeFilter>('all');
+    const [typeFilter, setTypeFilter] = useState<ContentTypeFilter>('all');
     const { showInfo } = useToastContext();
 
     const handleViewModeChange = (mode: 'grid' | 'list') => {
@@ -127,7 +142,19 @@ const ArticleList = () => {
     };
 
     const allActiveArticles = sortArticles(articles.filter(article => article.id && !article.isArchived), sortBy);
-    const sortedArticles = allActiveArticles.filter(article => matchesTimeBudget(article, timeFilter));
+    const hasNewsletters = allActiveArticles.some(article => getArticleSourceType(article) === 'newsletter');
+    const showNewsletterFilter = import.meta.env.VITE_NEWSLETTER_INBOX_ENABLED === 'true' || hasNewsletters;
+    const typeCounts = allActiveArticles.reduce<Record<Exclude<ContentTypeFilter, 'all'>, number>>(
+        (acc, article) => {
+            const type = getArticleSourceType(article);
+            acc[type] += 1;
+            return acc;
+        },
+        { web: 0, pdf: 0, paste: 0, newsletter: 0 },
+    );
+    const sortedArticles = allActiveArticles.filter(
+        article => matchesContentType(article, typeFilter) && matchesTimeBudget(article, timeFilter),
+    );
 
     const handleSurpriseMe = () => {
         const pool = sortedArticles.length > 0 ? sortedArticles : allActiveArticles;
@@ -249,8 +276,36 @@ const ArticleList = () => {
                 : <section className="library-state library-state--welcome"><span className="library-leaf" aria-hidden="true">❧</span><p className="library-eyebrow">Your reading starts here</p><h2>Start with something that caught your eye.</h2><p>Paste an article link above. Then open it for a quiet read, or start with the key points.</p><button onClick={() => document.getElementById('save-article-url')?.focus()}>Save your first article <span aria-hidden="true">↑</span></button><ol className="library-first-steps"><li><strong>01 / Save</strong><span>Give a good article a home.</span></li><li><strong>02 / Read</strong><span>Make a moment for the full story.</span></li><li><strong>03 / Return</strong><span>Favorite it or add it to a collection.</span></li></ol><Link to="/import">Already have a reading list? Import your articles</Link></section>
             )}
             {!busy && !isShortSearch && allActiveArticles.length > 0 && (
-                <div className="time-budget-bar" role="group" aria-label="Filter by reading time">
-                    <div className="time-budget-pills">
+                <div className="time-budget-bar" role="group" aria-label="Filter library">
+                    <div className="time-budget-pills" role="group" aria-label="Filter by content type">
+                        <span className="time-budget-label">
+                            <FontAwesomeIcon icon={faLayerGroup} />
+                            <span>Type:</span>
+                        </span>
+                        {([
+                            { id: 'all' as const, label: 'All', count: allActiveArticles.length },
+                            { id: 'web' as const, label: 'Articles', count: typeCounts.web },
+                            { id: 'pdf' as const, label: 'PDFs', count: typeCounts.pdf },
+                            { id: 'paste' as const, label: 'Notes', count: typeCounts.paste },
+                            ...(showNewsletterFilter
+                                ? [{ id: 'newsletter' as const, label: 'Newsletters', count: typeCounts.newsletter }]
+                                : []),
+                        ]).map((pill) => (
+                            <button
+                                key={pill.id}
+                                type="button"
+                                className={`time-pill ${typeFilter === pill.id ? 'active' : ''}`}
+                                aria-pressed={typeFilter === pill.id}
+                                onClick={() => {
+                                    setTypeFilter(pill.id);
+                                    setFocusedIndex(-1);
+                                }}
+                            >
+                                {pill.id === 'all' || pill.count === 0 ? pill.label : `${pill.label} (${pill.count})`}
+                            </button>
+                        ))}
+                    </div>
+                    <div className="time-budget-pills" role="group" aria-label="Filter by reading time">
                         <span className="time-budget-label">
                             <FontAwesomeIcon icon={faClock} />
                             <span>Time:</span>
@@ -280,7 +335,7 @@ const ArticleList = () => {
                         className="surprise-me-btn"
                         onClick={handleSurpriseMe}
                         disabled={sortedArticles.length === 0}
-                        title="Open a random article matching this reading time"
+                        title="Open a random item matching your current filters"
                     >
                         <FontAwesomeIcon icon={faShuffle} />
                         <span>Pick one for me</span>
@@ -289,10 +344,10 @@ const ArticleList = () => {
             )}
             {!busy && !isShortSearch && allActiveArticles.length > 0 && sortedArticles.length === 0 && (
                 <section className="library-state" role="status">
-                    <p className="library-eyebrow">No matches for this time budget</p>
-                    <h2>No articles fit that reading window.</h2>
-                    <p>Try another time filter or view your full library.</p>
-                    <button onClick={() => setTimeFilter('all')}>Show all articles</button>
+                    <p className="library-eyebrow">No matches for these filters</p>
+                    <h2>Nothing matches your current filters.</h2>
+                    <p>Try a different type or reading time filter, or view your full library.</p>
+                    <button onClick={() => { setTypeFilter('all'); setTimeFilter('all'); }}>Show all items</button>
                 </section>
             )}
             {!busy && !isShortSearch && sortedArticles.length > 0 && <><p className="library-results" role="status">{sortedArticles.length} {isSearch ? (sortedArticles.length === 1 ? 'result' : 'results') : (sortedArticles.length === 1 ? 'article' : 'articles')}{isFetching ? ' · Updating…' : ''}<span className="keyboard-triage-hint" aria-hidden="true"> · j/k navigate · b bookmark · e archive</span></p><div className={`article-grid ${viewMode === 'list' ? 'article-grid--list' : ''}`}>{sortedArticles.map((article, index) => <div key={article.id} ref={(el) => { cardRefs.current[index] = el; }} className={`article-card-slot ${focusedIndex === index ? 'article-card-slot--focused' : ''}`}><ArticleCard article={article} onDelete={setDeletingId} onArchive={(articleId) => actionMutation.mutate({ articleId, action: 'archive' })} onToggleBookmark={(articleId) => actionMutation.mutate({ articleId, action: 'bookmark' })} isActionPending={actionMutation.isPending} /></div>)}</div></>}

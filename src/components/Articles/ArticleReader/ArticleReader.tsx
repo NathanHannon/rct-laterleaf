@@ -15,7 +15,7 @@ import ArticleChat from '../ArticleChat/ArticleChat';
 import SelectionToolbar from '../SelectionToolbar/SelectionToolbar';
 import './ArticleReader.scss';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faBookmark as faBookmarkSolid, faHeart as faHeartSolid, faArchive, faTrash, faRotateRight, faFolderPlus, faEllipsisV, faClock, faStarHalfStroke, faPodcast, faHeadphones, faLanguage, faCheck, faCloudArrowDown, faCloud, faComments, faCopy } from '@fortawesome/free-solid-svg-icons';
+import { faBookmark as faBookmarkSolid, faHeart as faHeartSolid, faArchive, faTrash, faRotateRight, faFolderPlus, faEllipsisV, faClock, faStarHalfStroke, faPodcast, faHeadphones, faLanguage, faCheck, faCloudArrowDown, faCloud, faComments, faCopy, faWifi } from '@fortawesome/free-solid-svg-icons';
 import { faBookmark as faBookmarkRegular, faHeart as faHeartRegular } from '@fortawesome/free-regular-svg-icons';
 import BookmarkLeafIcon from '../../Common/LaterLeafLogo/BookmarkLeafIcon';
 import { getReadingProgress, saveReadingProgress } from '../../../utils/readingProgress';
@@ -24,6 +24,7 @@ import { useUserStatus } from '../../../hooks/useUserStatus';
 import { useReadingPreferences } from '../../../hooks/useReadingPreferences';
 import { LANGUAGES } from '../../../constants/languages';
 import { useReaderArticle } from '../../../hooks/useReaderArticle';
+import { useOnlineStatus } from '../../../hooks/useOnlineStatus';
 import ArticleSummaryPanel from './ArticleSummaryPanel';
 import { useLanguageDetection } from '../../../hooks/useLanguageDetection';
 import { useCommandContext } from '../../../context/commandContext';
@@ -53,6 +54,7 @@ const ArticleReader = () => {
     const { articleId } = useParams<{ articleId: string }>();
     const { getToken } = useAuth();
     const { isPro } = useUserStatus();
+    const isOnline = useOnlineStatus();
     const { readingTheme, currentFontOption } = useReadingPreferences();
     const { showWarning } = useToastContext();
     const navigate = useNavigate();
@@ -60,6 +62,7 @@ const ArticleReader = () => {
 
     const { data: adminAccess } = useQuery({
         queryKey: ['admin', 'access'],
+        enabled: isOnline,
         queryFn: async () => {
             const token = await getToken();
             const response = await fetch(apiUrl('/admin/check-access'), {
@@ -658,10 +661,17 @@ const ArticleReader = () => {
                 />
             </div>
 
+            {!isOnline && (
+                <div className="reader-offline-banner" role="status">
+                    <FontAwesomeIcon icon={faWifi} />
+                    <span>Offline mode — reading your saved copy. Sync, AI chat, audio, and translations are unavailable offline.</span>
+                </div>
+            )}
+
             <div className="article-actions">
                 <motion.button
                     onClick={handleFavorite}
-                    className={`action-icon-btn button-favorite ${article.isBookmarked ? 'bookmarked' : ''}`}
+                    className={`action-icon-btn button-favorite ${article.isBookmarked ? 'bookmarked' : ''} ${!isOnline ? 'disabled' : ''}`}
                     whileTap={{ scale: 0.92 }}
                     animate={isBookmarkAnimating ? {
                         scale: [1, 1.16, 1],
@@ -669,30 +679,33 @@ const ArticleReader = () => {
                     } : {}}
                     transition={{ duration: 0.4, ease: [0.23, 1, 0.32, 1] }}
                     aria-pressed={article.isBookmarked}
-                    title={article.isBookmarked ? 'Remove from favorites' : 'Add to favorites'}
+                    disabled={!isOnline}
+                    title={!isOnline ? 'Favorites unavailable offline' : (article.isBookmarked ? 'Remove from favorites' : 'Add to favorites')}
                 >
                     <BookmarkLeafIcon filled={Boolean(article.isBookmarked)} size={20} />
                 </motion.button>
 
                 <motion.button
                     onClick={handleLike}
-                    className={`action-icon-btn button-like ${article.isLiked ? 'liked' : ''}`}
+                    className={`action-icon-btn button-like ${article.isLiked ? 'liked' : ''} ${!isOnline ? 'disabled' : ''}`}
                     whileTap={{ scale: 0.95 }}
                     animate={isLikeAnimating ? {
                         scale: [1, 1.3, 1],
                         rotateZ: [0, -10, 10, 0]
                     } : {}}
                     transition={{ duration: 0.3 }}
-                    title={article.isLiked ? 'Remove like' : 'Like — boosts similar recommendations'}
+                    disabled={!isOnline}
+                    title={!isOnline ? 'Likes unavailable offline' : (article.isLiked ? 'Remove like' : 'Like — boosts similar recommendations')}
                 >
                     <FontAwesomeIcon icon={article.isLiked ? faHeartSolid : faHeartRegular} />
                 </motion.button>
 
                 <button
                     onClick={handleSummarize}
-                    className={`action-icon-btn button-summarize ${showSummary ? 'active' : ''} ${article.summary ? 'has-summary' : ''} ${isGeneratingSummary ? 'loading' : ''} ${article.hasContent === false ? 'disabled' : ''}`}
-                    disabled={isGeneratingSummary || article.hasContent === false}
-                    title={article.hasContent === false ? 'Summary unavailable for paywalled content' :
+                    className={`action-icon-btn button-summarize ${showSummary ? 'active' : ''} ${article.summary ? 'has-summary' : ''} ${isGeneratingSummary ? 'loading' : ''} ${article.hasContent === false || (!isOnline && !article.summary) ? 'disabled' : ''}`}
+                    disabled={isGeneratingSummary || article.hasContent === false || (!isOnline && !article.summary)}
+                    title={!isOnline && !article.summary ? 'AI summary unavailable offline' :
+                        article.hasContent === false ? 'Summary unavailable for paywalled content' :
                         isGeneratingSummary ? 'Generating summary...' :
                             (article.summary || article.summaryStatus === 'pending') ? (showSummary ? 'Hide summary' : 'Show summary') :
                                 'Generate AI summary'}
@@ -707,12 +720,12 @@ const ArticleReader = () => {
                         setShowPodcastPlayer(next);
                         if (next) setShowAudioPlayer(false);
                     }}
-                    className={`action-icon-btn button-podcast ${showPodcastPlayer ? 'active' : ''} ${article.hasContent === false ? 'disabled' : ''}`}
-                    disabled={article.hasContent === false}
-                    title={article.hasContent === false ? 'Audio unavailable for paywalled content' : (showPodcastPlayer ? 'Hide podcast' : 'Podcast')}
+                    className={`action-icon-btn button-podcast ${showPodcastPlayer ? 'active' : ''} ${article.hasContent === false || !isOnline ? 'disabled' : ''}`}
+                    disabled={article.hasContent === false || !isOnline}
+                    title={!isOnline ? 'Podcast unavailable offline' : article.hasContent === false ? 'Audio unavailable for paywalled content' : (showPodcastPlayer ? 'Hide podcast' : 'Podcast')}
                 >
                     <FontAwesomeIcon icon={faPodcast} />
-                    {article.audioLocation && <span className="ready-dot" />}
+                    {isOnline && article.audioLocation && <span className="ready-dot" />}
                 </button>
 
                 <button
@@ -721,12 +734,12 @@ const ArticleReader = () => {
                         setShowAudioPlayer(next);
                         if (next) setShowPodcastPlayer(false);
                     }}
-                    className={`action-icon-btn button-audio ${showAudioPlayer ? 'active' : ''} ${article.narrationLocation ? 'has-narration' : ''} ${article.hasContent === false ? 'disabled' : ''}`}
-                    disabled={article.hasContent === false}
-                    title={article.hasContent === false ? 'Audio unavailable for paywalled content' : (showAudioPlayer ? 'Hide reader' : 'Read aloud')}
+                    className={`action-icon-btn button-audio ${showAudioPlayer ? 'active' : ''} ${article.narrationLocation ? 'has-narration' : ''} ${article.hasContent === false || !isOnline ? 'disabled' : ''}`}
+                    disabled={article.hasContent === false || !isOnline}
+                    title={!isOnline ? 'Read aloud unavailable offline' : article.hasContent === false ? 'Audio unavailable for paywalled content' : (showAudioPlayer ? 'Hide reader' : 'Read aloud')}
                 >
                     <FontAwesomeIcon icon={faHeadphones} />
-                    {article.narrationLocation && <span className="ready-dot" />}
+                    {isOnline && article.narrationLocation && <span className="ready-dot" />}
                 </button>
 
                 {!article.isPastedText && <button
@@ -735,21 +748,21 @@ const ArticleReader = () => {
                         setIsChatMode(nextChat);
                         if (nextChat && window.innerWidth <= 1480) setShowSummary(false);
                     }}
-                    className={`action-icon-btn button-chat ${isChatMode ? 'active' : ''} ${article.hasContent === false ? 'disabled' : ''}`}
-                    disabled={article.hasContent === false || !userHasProAccess}
-                    title={!userHasProAccess ? 'Chat is a Pro feature' : article.hasContent === false ? 'Chat unavailable for paywalled content' : (isChatMode ? 'Close chat' : 'Chat with article')}
+                    className={`action-icon-btn button-chat ${isChatMode ? 'active' : ''} ${article.hasContent === false || !isOnline ? 'disabled' : ''}`}
+                    disabled={article.hasContent === false || !isOnline || !userHasProAccess}
+                    title={!isOnline ? 'Chat unavailable offline' : !userHasProAccess ? 'Chat is a Pro feature' : article.hasContent === false ? 'Chat unavailable for paywalled content' : (isChatMode ? 'Close chat' : 'Chat with article')}
                 >
                     <FontAwesomeIcon icon={faComments} />
-                    {userHasProAccess && <span className="pro-badge-dot" />}
+                    {isOnline && userHasProAccess && <span className="pro-badge-dot" />}
                 </button>}
 
                 {/* Translation Dropdown */}
                 <div className="action-dropdown-container">
                     <button
-                        className={`action-icon-btn button-translate ${currentLanguage !== 'original' ? 'active' : ''}`}
+                        className={`action-icon-btn button-translate ${currentLanguage !== 'original' ? 'active' : ''} ${!isOnline ? 'disabled' : ''}`}
                         onClick={() => setShowTranslateDropdown(!showTranslateDropdown)}
-                        disabled={isTranslating}
-                        title={isTranslating ? 'Translating...' : 'Translate article'}
+                        disabled={isTranslating || !isOnline}
+                        title={!isOnline ? 'Translation unavailable offline' : isTranslating ? 'Translating...' : 'Translate article'}
                     >
                         {isTranslating ? (
                             <FontAwesomeIcon icon={faRotateRight} spin />
@@ -833,6 +846,8 @@ const ArticleReader = () => {
                                 <button
                                     onClick={() => handleDropdownAction(() => setShowCollectionSelector(true))}
                                     className="dropdown-item collection-item"
+                                    disabled={!isOnline}
+                                    title={!isOnline ? 'Unavailable offline' : undefined}
                                 >
                                     <FontAwesomeIcon icon={faFolderPlus} />
                                     <span>Add to Collection</span>
@@ -840,6 +855,8 @@ const ArticleReader = () => {
                                 <button
                                     onClick={() => handleDropdownAction(handleArchive)}
                                     className="dropdown-item archive-item"
+                                    disabled={!isOnline}
+                                    title={!isOnline ? 'Unavailable offline' : undefined}
                                 >
                                     <FontAwesomeIcon icon={faArchive} />
                                     <span>{article.isArchived ? 'Unarchive' : 'Archive'}</span>
@@ -847,6 +864,8 @@ const ArticleReader = () => {
                                 <button
                                     onClick={() => handleDropdownAction(handleDelete)}
                                     className="dropdown-item delete-item"
+                                    disabled={!isOnline}
+                                    title={!isOnline ? 'Unavailable offline' : undefined}
                                 >
                                     <FontAwesomeIcon icon={faTrash} />
                                     <span>Delete</span>
