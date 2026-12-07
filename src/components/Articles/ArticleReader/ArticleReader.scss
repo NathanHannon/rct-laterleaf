@@ -633,42 +633,57 @@
     }
 
     .button-like {
-        background-color: #424242;
+        background-color: var(--background-color);
+        color: var(--text-color-secondary);
+        border: 1px solid var(--card-border);
 
         &:hover:not(:disabled) {
-            background-color: #616161;
+            border-color: rgba(225, 29, 72, 0.5);
+            color: #e11d48;
         }
 
         &.liked {
-            background-color: #c62828;
+            background-color: rgba(225, 29, 72, 0.14);
+            border: 1px solid rgba(225, 29, 72, 0.45);
+            color: #e11d48;
 
-            &:hover:not(:disabled) {
-                background-color: #e53935;
+            [data-appearance='dark'] & {
+                color: #fb7185;
             }
 
-            svg {
-                color: #fff;
+            &:hover:not(:disabled) {
+                background-color: rgba(225, 29, 72, 0.22);
             }
         }
     }
 
     .button-summarize {
-        background-color: #79518c;
+        background: var(--ai-energy-start);
+        color: #ffffff;
+        box-shadow: 0 2px 8px -2px rgba(var(--ai-glow-rgb), 0.32);
 
         &:hover:not(:disabled) {
-            background-color: #7b1fa2;
+            background: var(--ai-gradient);
+            box-shadow:
+                0 4px 16px -2px rgba(var(--ai-glow-rgb), 0.5),
+                inset 0 1px 0 rgba(255, 255, 255, 0.32);
         }
 
-        &.has-summary {
-            background-color: #673ab7;
+        &.has-summary,
+        &.active {
+            background: var(--ai-gradient);
+            box-shadow:
+                0 3px 14px -2px rgba(var(--ai-glow-rgb), 0.46),
+                inset 0 1px 0 rgba(255, 255, 255, 0.28);
 
             &:hover:not(:disabled) {
-                background-color: #5e35b1;
+                filter: brightness(1.06);
             }
         }
 
         &.loading {
-            background-color: #bdbdbd;
+            background: var(--ai-gradient);
+            opacity: 0.7;
             cursor: not-allowed;
 
             svg {
@@ -678,49 +693,72 @@
     }
 
     .button-podcast {
-        background-color: #b6532c;
+        background: var(--ai-audio-mid);
+        color: #ffffff;
+        box-shadow: 0 2px 8px -2px rgba(var(--ai-audio-glow-rgb), 0.32);
 
         &:hover:not(:disabled) {
-            background-color: #f4511e;
+            background: var(--ai-audio-gradient);
+            box-shadow:
+                0 4px 16px -2px rgba(var(--ai-audio-glow-rgb), 0.5),
+                inset 0 1px 0 rgba(255, 255, 255, 0.32);
         }
 
         &.active {
-            background-color: #e64a19;
-            box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.2);
+            background: var(--ai-audio-gradient);
+            box-shadow:
+                0 3px 14px -2px rgba(var(--ai-audio-glow-rgb), 0.48),
+                inset 0 1px 0 rgba(255, 255, 255, 0.28);
         }
     }
 
     .button-audio {
-        background-color: #52669a; // Indigo 400 — distinct from teal translate
+        background-color: var(--background-color);
+        color: var(--text-color-secondary);
+        border: 1px solid var(--card-border);
 
         &:hover:not(:disabled) {
-            background-color: #3f51b5; // Indigo 500
+            border-color: rgba(99, 102, 241, 0.5);
+            color: #4f46e5;
+
+            [data-appearance='dark'] & {
+                color: #818cf8;
+            }
         }
 
+        &.has-narration,
         &.active {
-            background-color: #3949ab; // Indigo 600
-            box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.2);
-        }
+            background-color: rgba(99, 102, 241, 0.14);
+            border: 1px solid rgba(99, 102, 241, 0.45);
+            color: #4f46e5;
 
-        &.has-narration {
-            background-color: #3949ab; // Indigo 600 when narration exists
+            [data-appearance='dark'] & {
+                color: #818cf8;
+            }
 
             &:hover:not(:disabled) {
-                background-color: #303f9f; // Indigo 700
+                background-color: rgba(99, 102, 241, 0.22);
             }
         }
     }
 
     .button-chat {
-        background-color: #7656a0;
+        background: var(--ai-chat-mid);
+        color: #ffffff;
+        box-shadow: 0 2px 8px -2px rgba(var(--ai-chat-glow-rgb), 0.32);
 
         &:hover:not(:disabled) {
-            background-color: #651fff;
+            background: var(--ai-chat-gradient);
+            box-shadow:
+                0 4px 16px -2px rgba(var(--ai-chat-glow-rgb), 0.5),
+                inset 0 1px 0 rgba(255, 255, 255, 0.32);
         }
 
         &.active {
-            background-color: #6200ea;
-            box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.2);
+            background: var(--ai-chat-gradient);
+            box-shadow:
+                0 3px 14px -2px rgba(var(--ai-chat-glow-rgb), 0.48),
+                inset 0 1px 0 rgba(255, 255, 255, 0.28);
         }
 
         .pro-badge-dot {
@@ -738,15 +776,31 @@
 
     /* Translation Dropdown Styles */
     .button-translate {
-        background-color: #00897b;
+        background-color: var(--background-color);
+        color: var(--text-color-secondary);
+        border: 1px solid var(--card-border);
 
         &:hover:not(:disabled) {
-            background-color: #00796b;
+            border-color: rgba(13, 148, 136, 0.5);
+            color: #0d9488;
+
+            [data-appearance='dark'] & {
+                color: #2dd4bf;
+            }
         }
 
         &.active {
-            background-color: #00695c;
-            box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.2);
+            background-color: rgba(13, 148, 136, 0.14);
+            border: 1px solid rgba(13, 148, 136, 0.45);
+            color: #0d9488;
+
+            [data-appearance='dark'] & {
+                color: #2dd4bf;
+            }
+
+            &:hover:not(:disabled) {
+                background-color: rgba(13, 148, 136, 0.22);
+            }
         }
     }
 
@@ -872,8 +926,8 @@
             .credit-badge {
                 font-size: 0.7rem;
                 font-weight: 600;
-                background: rgba(156, 39, 176, 0.15);
-                color: #79518c;
+                background: rgba(var(--ai-glow-rgb), 0.14);
+                color: var(--ai-energy-mid);
                 padding: 1px 5px;
                 border-radius: 8px;
                 min-width: 16px;
@@ -885,8 +939,8 @@
                 }
 
                 [data-appearance='dark'] & {
-                    background: rgba(206, 147, 216, 0.2);
-                    color: #ce93d8;
+                    background: rgba(var(--ai-glow-rgb), 0.2);
+                    color: var(--ai-energy-mid);
 
                     &.empty {
                         background: rgba(239, 154, 154, 0.2);
