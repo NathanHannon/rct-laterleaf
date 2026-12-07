@@ -166,7 +166,7 @@ const ResearchPage = () => {
 
             <div className="research-input-area">
                 <form onSubmit={(e) => { e.preventDefault(); handleSubmit(); }}>
-                    <div className="research-textarea-wrapper">
+                    <div className={`research-textarea-wrapper ${isLoading ? 'is-thinking' : ''}`}>
                         <textarea
                             ref={textareaRef}
                             value={query}

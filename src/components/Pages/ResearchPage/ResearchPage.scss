@@ -1,3 +1,5 @@
+@use '../../../styles/mixins' as *;
+
 .research-page {
     max-width: 1280px;
     margin: 0 auto;
@@ -84,21 +86,17 @@
 }
 
 .research-textarea-wrapper {
-    position: relative;
+    @include ai-surface(14px);
+    @include ai-leading-edge(2px);
+    @include ai-input-energy;
     display: flex;
     align-items: flex-end;
-    background: var(--card-bg);
-    border: 1px solid var(--card-border);
-    border-radius: 5px;
-    padding: 0.25rem;
-    transition: border-color 0.2s, box-shadow 0.2s;
-
-    &:focus-within {
-        border-color: var(--primary-color);
-        box-shadow: 0 0 0 3px rgba(var(--primary-color-rgb), 0.12);
-    }
+    padding: 0.3rem;
+    overflow: hidden;
 
     textarea {
+        position: relative;
+        z-index: 1;
         flex: 1;
         padding: 0.85rem 1rem;
         border: none;
@@ -112,21 +110,23 @@
 
         &::placeholder {
             color: var(--text-color-secondary);
-            opacity: 0.6;
+            opacity: 0.65;
         }
 
         &:disabled {
-            opacity: 0.5;
+            opacity: 0.55;
         }
     }
 
     .research-submit-btn {
+        position: relative;
+        z-index: 1;
         width: 42px;
         height: 42px;
-        border-radius: 5px;
+        border-radius: 10px;
         border: none;
-        background: var(--primary-color);
-        color: var(--button-text);
+        background: var(--ai-gradient);
+        color: #ffffff;
         font-size: 0.95rem;
         cursor: pointer;
         display: flex;
@@ -134,23 +134,26 @@
         justify-content: center;
         flex-shrink: 0;
         margin: 0.25rem;
-        transition: background-color 0.2s, transform 0.1s;
+        box-shadow: 0 4px 14px -2px rgba(var(--ai-glow-rgb), 0.45);
+        transition: filter 0.2s ease, transform 0.15s ease, box-shadow 0.2s ease;
 
         &:hover:not(:disabled) {
-            background: var(--primary-hover);
-            transform: scale(1.05);
+            filter: brightness(1.06);
+            transform: scale(1.04);
+            box-shadow: 0 6px 20px -2px rgba(var(--ai-glow-rgb), 0.55);
         }
 
         &:disabled {
             opacity: 0.35;
+            box-shadow: none;
             cursor: not-allowed;
         }
 
         .submit-spinner {
             width: 18px;
             height: 18px;
-            border: 2px solid rgba(255, 255, 255, 0.3);
-            border-top-color: var(--button-text);
+            border: 2px solid rgba(255, 255, 255, 0.35);
+            border-top-color: #ffffff;
             border-radius: 50%;
             animation: spin 0.6s linear infinite;
         }
@@ -217,12 +220,14 @@
         }
 
         &:hover {
-            border-color: var(--primary-color);
-            background: rgba(var(--primary-color-rgb), 0.04);
+            border-color: rgba(var(--ai-glow-rgb), 0.55);
+            background: color-mix(in srgb, var(--card-bg) 94%, rgba(var(--ai-glow-rgb), 0.08));
+            box-shadow: 0 4px 16px -4px rgba(var(--ai-glow-rgb), 0.18);
 
             .chip-arrow {
                 opacity: 1;
                 transform: translateX(0);
+                color: var(--ai-energy-mid);
             }
         }
 
@@ -237,20 +242,30 @@
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 1rem;
+    gap: 1.15rem;
     padding: 3rem 0;
 
     .loading-pulse {
-        width: 48px;
-        height: 48px;
+        position: relative;
+        width: 44px;
+        height: 44px;
         border-radius: 50%;
-        background: var(--primary-color);
-        animation: pulse-ring 1.5s ease-in-out infinite;
+        background: radial-gradient(circle at 32% 32%, var(--ai-energy-end), var(--ai-energy-mid) 52%, var(--ai-energy-start));
+        box-shadow:
+            0 0 28px 2px rgba(var(--ai-glow-rgb), 0.45),
+            inset 0 1px 2px rgba(255, 255, 255, 0.55);
+        animation: ai-orb-breathe 2.2s ease-in-out infinite;
     }
 
     p {
         color: var(--text-color-secondary);
         font-size: 0.95rem;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .loading-pulse {
+            animation: none;
+        }
     }
 }
 

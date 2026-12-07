@@ -1,15 +1,9 @@
 @use '../../../styles/mixins' as *;
 
 .article-podcast-player {
-    @include glass-panel;
-    // Stained Glass Effect (Orange)
-    background: rgba(255, 87, 34, 0.15) !important;
-    border-color: rgba(255, 87, 34, 0.3);
-    border-radius: 12px;
+    @include ai-surface(16px, $variant: 'audio');
+    @include ai-leading-edge(2px, $variant: 'audio');
     padding: 1.5rem;
-    // margin: 1.5rem 0; // Handled by parent animation wrapper
-    box-shadow: 0 8px 32px rgba(255, 87, 34, 0.1);
-    position: relative;
     overflow: hidden;
 
     // Compact card when loading/generating
@@ -27,7 +21,7 @@
                 gap: 0.4rem;
 
                 svg {
-                    color: var(--primary-color);
+                    color: var(--ai-audio-mid);
                 }
             }
         }
@@ -37,14 +31,6 @@
         }
     }
 
-    [data-appearance='dark'] & {
-        // Stained Glass: Higher opacity for rich color, but still translucent
-        background: rgba(255, 87, 34, 0.35) !important;
-        border-color: rgba(255, 87, 34, 0.5);
-        box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
-        backdrop-filter: blur(16px);
-    }
-
     .player-background-waveform {
         position: absolute;
         top: 0;
@@ -52,12 +38,7 @@
         right: 0;
         bottom: 0;
         z-index: 0;
-        opacity: 0.2; // Subtle background for the podcast player
-    }
-
-    [data-appearance='dark'] & {
-        background: linear-gradient(135deg, #2d1f1a 0%, #1f1612 100%);
-        border-color: #ff5722;
+        opacity: 0.18; // Subtle background for the podcast player
     }
 
     .podcast-header,

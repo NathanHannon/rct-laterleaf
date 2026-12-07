@@ -4,8 +4,21 @@
     background-color: var(--background-secondary);
     border-radius: 20px;
     padding: 3px;
-    border: 1px solid var(--border-color);
+    border: 1px solid var(--card-border, var(--border-color));
     flex-shrink: 0;
+    transition: border-color 0.25s ease, box-shadow 0.25s ease;
+
+    &.is-semantic {
+        border-color: rgba(var(--ai-glow-rgb), 0.42);
+        box-shadow: 0 0 18px -4px rgba(var(--ai-glow-rgb), 0.25);
+
+        .toggle-slider {
+            background: var(--ai-gradient);
+            box-shadow:
+                inset 0 1px 0 rgba(255, 255, 255, 0.35),
+                0 2px 12px -1px rgba(var(--ai-glow-rgb), 0.48);
+        }
+    }
 
     .toggle-slider {
         position: absolute;
@@ -14,8 +27,11 @@
         background-color: var(--primary-color);
         border-radius: 16px;
         box-shadow: 0 2px 4px rgba(0, 0, 0, 0.15);
-        transition: left 0.25s cubic-bezier(0.4, 0, 0.2, 1),
-                    width 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+        transition:
+            left 0.25s cubic-bezier(0.4, 0, 0.2, 1),
+            width 0.25s cubic-bezier(0.4, 0, 0.2, 1),
+            background 0.25s ease,
+            box-shadow 0.25s ease;
         pointer-events: none;
     }
 
@@ -36,6 +52,7 @@
 
         &.active {
             color: #fff;
+            text-shadow: 0 1px 2px rgba(0, 0, 0, 0.14);
         }
 
         &:not(.active):hover {

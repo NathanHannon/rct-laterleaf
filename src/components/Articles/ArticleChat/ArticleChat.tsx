@@ -147,7 +147,7 @@ const ArticleChat = ({ articleId, isOpen, onClose, userHasProAccess, articleTitl
         <AnimatePresence onExitComplete={() => setChatMessages([])}>
             {isOpen && (
                 <motion.div
-                    className="article-chat-panel"
+                    className={`article-chat-panel ${isGeneratingChat ? 'is-thinking' : ''}`}
                     initial={{ opacity: 0, y: 12, scale: 0.98 }}
                     animate={{ opacity: 1, y: 0, scale: 1 }}
                     exit={{ opacity: 0, y: 12, scale: 0.98 }}
@@ -155,7 +155,10 @@ const ArticleChat = ({ articleId, isOpen, onClose, userHasProAccess, articleTitl
                     onAnimationStart={() => { if (isOpen) handleOpen(); }}
                 >
                     <div className="chat-panel-header">
-                        <h3>💬 Article Chat</h3>
+                        <h3>
+                            <span className="ai-indicator-dot" aria-hidden="true" />
+                            Article Chat
+                        </h3>
                         <div className="chat-header-actions">
                             {chatMessages.length > 0 && (
                                 <button onClick={() => clearMutation.mutate()} className="clear-chat-button" title="Clear chat history">

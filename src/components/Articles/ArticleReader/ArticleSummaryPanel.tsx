@@ -20,12 +20,13 @@ interface ArticleSummaryPanelProps {
 export default function ArticleSummaryPanel({ article, isOpen, isGeneratingSummary, detectedLanguage, summaryMetadata, onRefresh, onDelete, onClose }: ArticleSummaryPanelProps) {
     const [showSummaryLangDropdown, setShowSummaryLangDropdown] = useState(false);
     const getLanguageName = (code: string) => LANGUAGES.find(language => language.code === code)?.name || 'English';
+    const isThinking = isGeneratingSummary || article.summaryStatus === 'pending';
     return (
         <div className="ai-summary-tray">
             <AnimatePresence>
                 {isOpen && (article.summary || article.summaryStatus === 'pending') && (
                     <motion.div
-                        className="ai-summary-panel"
+                        className={`ai-summary-panel ${isThinking ? 'is-thinking' : ''}`}
                         initial={{ opacity: 0, y: 12, scale: 0.98 }}
                         animate={{ opacity: 1, y: 0, scale: 1 }}
                         exit={{ opacity: 0, y: 12, scale: 0.98 }}
@@ -34,12 +35,15 @@ export default function ArticleSummaryPanel({ article, isOpen, isGeneratingSumma
                         <div className="summary-header">
                             <div className="summary-header-top">
                                 <div className="summary-title">
-                                    <h3>✨ AI Summary</h3>
+                                    <h3>
+                                        <span className="ai-indicator-dot" aria-hidden="true" />
+                                        AI Summary
+                                    </h3>
                                     <div className="summary-subtitle">
                                         <small>AI-generated • Not editorial judgment</small>
                                         {article.summaryStatus === 'pending' && (
                                             <span className="status-badge pending">
-                                                ⏳ Processing
+                                                Synthesizing
                                             </span>
                                         )}
                                         {summaryMetadata.fallbackUsed && article.summaryStatus === 'completed' && (

@@ -19,7 +19,7 @@ const SearchModeToggle = () => {
     }, [searchMode]);
 
     return (
-        <div className="search-mode-toggle">
+        <div className={`search-mode-toggle ${searchMode === 'semantic' ? 'is-semantic' : ''}`}>
             <div
                 className="toggle-slider"
                 style={{ left: sliderStyle.left, width: sliderStyle.width }}

@@ -15,3 +15,153 @@
         box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.2);
     }
 }
+
+// Unified translucent AI surface ("Energy" + layered depth over matte reading canvas)
+// $variant: 'default' | 'chat' | 'audio'
+@mixin ai-surface($radius: 16px, $variant: 'default') {
+    $glow: var(--ai-glow-rgb);
+    @if $variant == 'audio' {
+        $glow: var(--ai-audio-glow-rgb);
+    } @else if $variant == 'chat' {
+        $glow: var(--ai-chat-glow-rgb);
+    }
+    position: relative;
+    border-radius: $radius;
+    background: color-mix(in srgb, var(--card-bg) 90%, rgba($glow, 0.08));
+    backdrop-filter: blur(20px) saturate(1.45);
+    -webkit-backdrop-filter: blur(20px) saturate(1.45);
+    border: 1px solid rgba($glow, 0.26);
+    box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.65),
+        0 12px 36px -8px rgba(15, 23, 42, 0.12),
+        0 4px 20px -2px rgba($glow, 0.12);
+    transform: translate3d(0, 0, 0);
+    background-clip: padding-box;
+    transition: border-color 0.25s ease, box-shadow 0.25s ease;
+
+    [data-appearance='dark'] & {
+        background: color-mix(in srgb, var(--card-bg) 86%, rgba($glow, 0.14));
+        border-color: rgba($glow, 0.34);
+        box-shadow:
+            inset 0 1px 0 rgba(255, 255, 255, 0.1),
+            0 16px 44px -8px rgba(0, 0, 0, 0.5),
+            0 0 28px -6px rgba($glow, 0.18);
+    }
+}
+
+// Crisp opaque leading edge that diffuses into a soft ambient glow
+// $variant: 'default' | 'chat' | 'audio'
+@mixin ai-leading-edge($height: 2px, $variant: 'default') {
+    $grad: var(--ai-gradient);
+    $glow: var(--ai-glow-rgb);
+    @if $variant == 'audio' {
+        $grad: var(--ai-audio-gradient);
+        $glow: var(--ai-audio-glow-rgb);
+    } @else if $variant == 'chat' {
+        $grad: var(--ai-chat-gradient);
+        $glow: var(--ai-chat-glow-rgb);
+    }
+
+    &::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: $height;
+        background: $grad;
+        background-size: 200% 100%;
+        opacity: 0.72;
+        pointer-events: none;
+        z-index: 3;
+        transition: opacity 0.25s ease, height 0.25s ease;
+    }
+
+    &::after {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 8%;
+        right: 8%;
+        height: 28px;
+        background: radial-gradient(ellipse at 50% 0%, rgba($glow, 0.22) 0%, transparent 72%);
+        pointer-events: none;
+        z-index: 0;
+        opacity: 0.6;
+        transition: opacity 0.3s ease;
+    }
+
+    &.is-thinking,
+    &.is-loading,
+    &.is-generating {
+        border-color: rgba($glow, 0.52);
+        box-shadow:
+            inset 0 1px 0 rgba(255, 255, 255, 0.7),
+            0 14px 40px -6px rgba(15, 23, 42, 0.14),
+            0 0 32px -4px rgba($glow, 0.26);
+
+        [data-appearance='dark'] & {
+            box-shadow:
+                inset 0 1px 0 rgba(255, 255, 255, 0.14),
+                0 16px 48px -6px rgba(0, 0, 0, 0.55),
+                0 0 38px -4px rgba($glow, 0.32);
+        }
+
+        &::before {
+            height: $height + 1px;
+            opacity: 1;
+            animation: ai-energy-sweep 2.2s linear infinite;
+        }
+
+        &::after {
+            opacity: 1;
+        }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        &.is-thinking::before,
+        &.is-loading::before,
+        &.is-generating::before {
+            animation: none;
+        }
+    }
+}
+
+// Luminous focus / active glow for AI inputs
+@mixin ai-input-energy {
+    transition: border-color 0.25s ease, box-shadow 0.25s ease;
+
+    &:focus-within {
+        border-color: rgba(var(--ai-glow-rgb), 0.7);
+        box-shadow:
+            0 0 0 1px rgba(var(--ai-glow-rgb), 0.35),
+            0 8px 28px -6px rgba(var(--ai-glow-rgb), 0.24);
+    }
+}
+
+@keyframes ai-energy-sweep {
+    0% {
+        background-position: 0% 50%;
+    }
+
+    50% {
+        background-position: 100% 50%;
+    }
+
+    100% {
+        background-position: 0% 50%;
+    }
+}
+
+@keyframes ai-orb-breathe {
+    0%,
+    100% {
+        transform: scale(0.92);
+        opacity: 0.78;
+    }
+
+    50% {
+        transform: scale(1.06);
+        opacity: 1;
+    }
+}
