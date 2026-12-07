@@ -399,64 +399,6 @@ const Settings = () => {
                                 </div>
                             </div>
 
-                            {NEWSLETTER_INBOX_ENABLED && (
-                                <div className="settings-section integrations-section">
-                                    <h2><FontAwesomeIcon icon={faEnvelope} /> Newsletter-to-LaterLeaf</h2>
-                                    <p className="section-desc">
-                                        Forward Substack or email newsletters to your private address—they land straight in your library.
-                                        {newsletterInfo && (
-                                            newsletterInfo.weeklyLimit !== null
-                                                ? ` (${newsletterInfo.weeklyUsed}/${newsletterInfo.weeklyLimit} used this week)`
-                                                : ' (Unlimited · Pro)'
-                                        )}
-                                    </p>
-                                    <div className="feed-url-container" style={{ display: 'flex', gap: '8px', marginTop: '12px' }}>
-                                        <input
-                                            type="text"
-                                            readOnly
-                                            value={newsletterInfo?.address || 'Loading your inbox address...'}
-                                            style={{
-                                                flex: 1,
-                                                minWidth: 0,
-                                                padding: '8px 12px',
-                                                background: 'var(--background-color)',
-                                                border: '1px solid var(--card-border)',
-                                                borderRadius: '6px',
-                                                color: 'var(--text-color)',
-                                                fontFamily: 'monospace',
-                                                fontSize: '0.82rem',
-                                            }}
-                                        />
-                                        <button
-                                            onClick={() => {
-                                                if (newsletterInfo?.address) {
-                                                    navigator.clipboard.writeText(newsletterInfo.address);
-                                                    setCopiedNewsletter(true);
-                                                    setTimeout(() => setCopiedNewsletter(false), 1800);
-                                                }
-                                            }}
-                                            disabled={!newsletterInfo?.address}
-                                            style={{
-                                                padding: '8px 14px',
-                                                background: 'var(--primary-color)',
-                                                color: 'var(--button-text, #052e16)',
-                                                border: 'none',
-                                                borderRadius: '6px',
-                                                fontWeight: 600,
-                                                cursor: 'pointer',
-                                                display: 'flex',
-                                                alignItems: 'center',
-                                                gap: '6px',
-                                                flexShrink: 0,
-                                            }}
-                                        >
-                                            <FontAwesomeIcon icon={copiedNewsletter ? faCheck : faCopy} />
-                                            {copiedNewsletter ? 'Copied' : 'Copy'}
-                                        </button>
-                                    </div>
-                                </div>
-                            )}
-
                             <div className="settings-section integrations-section">
                                 <h2><FontAwesomeIcon icon={faPlug} /> Connect to AI (MCP)</h2>
                                 <p className="section-desc">
@@ -630,6 +572,64 @@ const Settings = () => {
                                     </div>
                                 </div>
                             </div>
+
+                            {NEWSLETTER_INBOX_ENABLED && (
+                                <div className="settings-section integrations-section">
+                                    <h2><FontAwesomeIcon icon={faEnvelope} /> Newsletter-to-LaterLeaf</h2>
+                                    <p className="section-desc">
+                                        Forward Substack or email newsletters to your private address—they land straight in your library.
+                                        {newsletterInfo && (
+                                            newsletterInfo.weeklyLimit !== null
+                                                ? ` (${newsletterInfo.weeklyUsed}/${newsletterInfo.weeklyLimit} used this week)`
+                                                : ' (Unlimited · Pro)'
+                                        )}
+                                    </p>
+                                    <div className="feed-url-container" style={{ display: 'flex', gap: '8px', marginTop: '12px' }}>
+                                        <input
+                                            type="text"
+                                            readOnly
+                                            value={newsletterInfo?.address || 'Loading your inbox address...'}
+                                            style={{
+                                                flex: 1,
+                                                minWidth: 0,
+                                                padding: '8px 12px',
+                                                background: 'var(--background-color)',
+                                                border: '1px solid var(--card-border)',
+                                                borderRadius: '6px',
+                                                color: 'var(--text-color)',
+                                                fontFamily: 'monospace',
+                                                fontSize: '0.82rem',
+                                            }}
+                                        />
+                                        <button
+                                            onClick={() => {
+                                                if (newsletterInfo?.address) {
+                                                    navigator.clipboard.writeText(newsletterInfo.address);
+                                                    setCopiedNewsletter(true);
+                                                    setTimeout(() => setCopiedNewsletter(false), 1800);
+                                                }
+                                            }}
+                                            disabled={!newsletterInfo?.address}
+                                            style={{
+                                                padding: '8px 14px',
+                                                background: 'var(--primary-color)',
+                                                color: 'var(--button-text, #052e16)',
+                                                border: 'none',
+                                                borderRadius: '6px',
+                                                fontWeight: 600,
+                                                cursor: 'pointer',
+                                                display: 'flex',
+                                                alignItems: 'center',
+                                                gap: '6px',
+                                                flexShrink: 0,
+                                            }}
+                                        >
+                                            <FontAwesomeIcon icon={copiedNewsletter ? faCheck : faCopy} />
+                                            {copiedNewsletter ? 'Copied' : 'Copy'}
+                                        </button>
+                                    </div>
+                                </div>
+                            )}
 
                             <div className="settings-section integrations-section">
                                 <h2>
