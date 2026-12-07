@@ -58,6 +58,7 @@ const RecommendationCard = forwardRef<HTMLDivElement, RecommendationCardProps>(
                                 onClick={() => article.id && onDismiss(article.id)}
                                 className="action-button dismiss-button"
                                 title="Not interested"
+                                aria-label="Not interested"
                             >
                                 <FontAwesomeIcon icon={faBan} />
                             </button>

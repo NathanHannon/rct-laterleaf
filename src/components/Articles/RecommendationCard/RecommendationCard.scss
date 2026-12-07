@@ -79,11 +79,16 @@
 
     .card-actions {
         display: flex;
+        align-items: center;
         gap: 8px;
         margin-top: auto;
 
         @media (max-width: 480px) {
-            flex-direction: column;
+            flex-wrap: wrap;
+
+            .add-button {
+                flex: 1 0 100%;
+            }
         }
     }
 
@@ -136,7 +141,7 @@
         }
 
         &.dismiss-button {
-            flex: 0;
+            flex: 0 0 36px;
             background-color: transparent;
             color: var(--text-muted);
             border: 1px solid var(--card-border);
@@ -144,6 +149,7 @@
             width: 36px;
             height: 36px;
             min-width: 36px;
+            min-height: 36px;
             padding: 0;
 
             &:hover {

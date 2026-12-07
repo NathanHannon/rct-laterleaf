@@ -63,9 +63,13 @@
 
 .discover-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, 360px);
+    grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr));
     gap: 1.5rem;
     padding: 0;
+
+    > * {
+        min-width: 0;
+    }
 }
 
 .discover-footer {
@@ -120,5 +124,16 @@
         font-size: 1.5rem;
         color: var(--text-color);
         margin-bottom: 0.5rem;
+    }
+}
+
+@media (max-width: 700px) {
+    .discover-page {
+        padding: 1rem 0 3rem;
+    }
+
+    .discover-header {
+        padding: 1rem 0 1.25rem;
+        margin-bottom: 1.75rem;
     }
 }
