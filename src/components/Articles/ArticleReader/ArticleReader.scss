@@ -1429,7 +1429,7 @@
     overflow-y: auto;
     padding-right: 0.45rem;
     scrollbar-width: thin;
-    scrollbar-color: rgba(139, 92, 246, 0.35) transparent;
+    scrollbar-color: rgba(var(--ai-glow-rgb), 0.36) transparent;
 
     &::-webkit-scrollbar {
         width: 5px;
@@ -1440,11 +1440,11 @@
     }
 
     &::-webkit-scrollbar-thumb {
-        background: rgba(139, 92, 246, 0.32);
+        background: rgba(var(--ai-glow-rgb), 0.34);
         border-radius: 999px;
 
         &:hover {
-            background: rgba(139, 92, 246, 0.55);
+            background: rgba(var(--ai-glow-rgb), 0.58);
         }
     }
 

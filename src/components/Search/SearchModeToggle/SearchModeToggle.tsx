@@ -1,14 +1,15 @@
-import { useRef, useLayoutEffect, useState } from 'react';
+import { useRef, useLayoutEffect, useState, useCallback } from 'react';
 import { useSearch } from '../../../hooks/searchHook';
 import './SearchModeToggle.scss';
 
 const SearchModeToggle = () => {
     const { searchMode, setSearchMode } = useSearch();
+    const containerRef = useRef<HTMLDivElement>(null);
     const semanticRef = useRef<HTMLButtonElement>(null);
     const keywordRef = useRef<HTMLButtonElement>(null);
     const [sliderStyle, setSliderStyle] = useState<{ left: number; width: number }>({ left: 0, width: 0 });
 
-    useLayoutEffect(() => {
+    const updateSlider = useCallback(() => {
         const activeRef = searchMode === 'semantic' ? semanticRef : keywordRef;
         if (activeRef.current) {
             setSliderStyle({
@@ -18,8 +19,17 @@ const SearchModeToggle = () => {
         }
     }, [searchMode]);
 
+    useLayoutEffect(() => {
+        updateSlider();
+        const container = containerRef.current;
+        if (!container || typeof ResizeObserver === 'undefined') return;
+        const observer = new ResizeObserver(updateSlider);
+        observer.observe(container);
+        return () => observer.disconnect();
+    }, [updateSlider]);
+
     return (
-        <div className={`search-mode-toggle ${searchMode === 'semantic' ? 'is-semantic' : ''}`}>
+        <div ref={containerRef} className={`search-mode-toggle ${searchMode === 'semantic' ? 'is-semantic' : ''}`}>
             <div
                 className="toggle-slider"
                 style={{ left: sliderStyle.left, width: sliderStyle.width }}
