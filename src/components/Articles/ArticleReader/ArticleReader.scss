@@ -657,24 +657,61 @@
         }
     }
 
+    .button-summarize,
+    .button-podcast,
+    .button-chat {
+        isolation: isolate;
+
+        &::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            border-radius: inherit;
+            opacity: 0;
+            transition: opacity 0.2s ease;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        svg {
+            position: relative;
+            z-index: 1;
+        }
+
+        .ready-dot,
+        .pro-badge-dot {
+            z-index: 2;
+        }
+    }
+
     .button-summarize {
-        background: var(--ai-energy-start);
+        background-color: var(--ai-energy-start);
         color: #ffffff;
         box-shadow: 0 2px 8px -2px rgba(var(--ai-glow-rgb), 0.32);
 
-        &:hover:not(:disabled) {
+        &::before {
             background: var(--ai-gradient);
+        }
+
+        &:hover:not(:disabled) {
             box-shadow:
                 0 4px 16px -2px rgba(var(--ai-glow-rgb), 0.5),
                 inset 0 1px 0 rgba(255, 255, 255, 0.32);
+
+            &::before {
+                opacity: 1;
+            }
         }
 
         &.has-summary,
         &.active {
-            background: var(--ai-gradient);
             box-shadow:
                 0 3px 14px -2px rgba(var(--ai-glow-rgb), 0.46),
                 inset 0 1px 0 rgba(255, 255, 255, 0.28);
+
+            &::before {
+                opacity: 1;
+            }
 
             &:hover:not(:disabled) {
                 filter: brightness(1.06);
@@ -682,9 +719,12 @@
         }
 
         &.loading {
-            background: var(--ai-gradient);
             opacity: 0.7;
             cursor: not-allowed;
+
+            &::before {
+                opacity: 1;
+            }
 
             svg {
                 animation: spin 1s linear infinite;
@@ -693,22 +733,32 @@
     }
 
     .button-podcast {
-        background: var(--ai-audio-mid);
+        background-color: var(--ai-audio-mid);
         color: #ffffff;
         box-shadow: 0 2px 8px -2px rgba(var(--ai-audio-glow-rgb), 0.32);
 
-        &:hover:not(:disabled) {
+        &::before {
             background: var(--ai-audio-gradient);
+        }
+
+        &:hover:not(:disabled) {
             box-shadow:
                 0 4px 16px -2px rgba(var(--ai-audio-glow-rgb), 0.5),
                 inset 0 1px 0 rgba(255, 255, 255, 0.32);
+
+            &::before {
+                opacity: 1;
+            }
         }
 
         &.active {
-            background: var(--ai-audio-gradient);
             box-shadow:
                 0 3px 14px -2px rgba(var(--ai-audio-glow-rgb), 0.48),
                 inset 0 1px 0 rgba(255, 255, 255, 0.28);
+
+            &::before {
+                opacity: 1;
+            }
         }
     }
 
@@ -743,22 +793,32 @@
     }
 
     .button-chat {
-        background: var(--ai-chat-mid);
+        background-color: var(--ai-chat-mid);
         color: #ffffff;
         box-shadow: 0 2px 8px -2px rgba(var(--ai-chat-glow-rgb), 0.32);
 
-        &:hover:not(:disabled) {
+        &::before {
             background: var(--ai-chat-gradient);
+        }
+
+        &:hover:not(:disabled) {
             box-shadow:
                 0 4px 16px -2px rgba(var(--ai-chat-glow-rgb), 0.5),
                 inset 0 1px 0 rgba(255, 255, 255, 0.32);
+
+            &::before {
+                opacity: 1;
+            }
         }
 
         &.active {
-            background: var(--ai-chat-gradient);
             box-shadow:
                 0 3px 14px -2px rgba(var(--ai-chat-glow-rgb), 0.48),
                 inset 0 1px 0 rgba(255, 255, 255, 0.28);
+
+            &::before {
+                opacity: 1;
+            }
         }
 
         .pro-badge-dot {
