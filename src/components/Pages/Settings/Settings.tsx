@@ -581,7 +581,7 @@ const Settings = () => {
                                         {newsletterInfo && (
                                             newsletterInfo.weeklyLimit !== null
                                                 ? ` (${newsletterInfo.weeklyUsed}/${newsletterInfo.weeklyLimit} used this week)`
-                                                : ' (Unlimited · Pro)'
+                                                : ' (Pro · up to 100/day)'
                                         )}
                                     </p>
                                     <div className="feed-url-container" style={{ display: 'flex', gap: '8px', marginTop: '12px' }}>

@@ -55,7 +55,7 @@ const TermsPage: React.FC = () => {
                 <h2>4. Optional AI Features</h2>
                 <ul>
                     <li><strong>Accuracy:</strong> LaterLeaf offers optional AI features (summaries, inline explanations, translations, chat, synthesis, and audio overviews). AI outputs may occasionally contain errors or omissions and should not be relied upon as legal, medical, or financial advice.</li>
-                    <li><strong>Fair Use &amp; Limits:</strong> AI and MCP endpoints are subject to rate limits and tier entitlements to ensure fair availability for all users.</li>
+                    <li><strong>Fair Use &amp; Limits:</strong> AI, MCP, and inbound newsletter features are subject to reasonable fair-use caps, rate limits, and tier entitlements to prevent automated abuse and ensure fair availability for all users.</li>
                 </ul>
             </section>
 
