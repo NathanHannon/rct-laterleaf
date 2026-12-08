@@ -267,12 +267,12 @@
             margin-left: 8px;
 
             .indicator-summary {
-                color: #9c27b0; // Purple
+                color: var(--ai-energy-mid);
                 font-size: 0.9rem;
             }
 
             .indicator-audio {
-                color: #ff9800; // Orange
+                color: var(--ai-audio-mid);
                 font-size: 0.9rem;
             }
         }
@@ -648,7 +648,7 @@
 // Editorial card treatment, shared by extracted articles and original links.
 .article-card-wrapper {
     box-shadow: none;
-    .card-image-container, .preview-image-section { border-radius: 4px 4px 0 0; }
+    .card-image-container, .preview-image-section { border-radius: 11px 11px 0 0; overflow: hidden; }
     .card-content .card-footer, .preview-content .preview-footer { border-color: var(--card-border); gap: .75rem; }
     .source-name { color: var(--text-color-secondary); }
     .url-only-link {
