@@ -20,7 +20,7 @@ interface SidebarProps {
 
 const Sidebar = forwardRef<HTMLDivElement, SidebarProps>(({ isOpen, onClose, isCollapsed = false, onToggleCollapse }, ref) => {
     // Use the UserStatusProvider for pro status
-    const { isPro, isLoading } = useUserStatus();
+    const { isPro, aiEnabled, isLoading } = useUserStatus();
 
     // Help Modal State
     const [isHelpModalOpen, setIsHelpModalOpen] = useState(false);
@@ -88,10 +88,12 @@ const Sidebar = forwardRef<HTMLDivElement, SidebarProps>(({ isOpen, onClose, isC
                                 <FontAwesomeIcon icon={faRss} />
                                 <span>Feeds</span>
                             </NavLink>
-                            <NavLink viewTransition to="/research" onClick={onClose} className="nav-link" title="Research">
-                                <FontAwesomeIcon icon={faAtom} />
-                                <span>Research</span>
-                            </NavLink>
+                            {aiEnabled && (
+                                <NavLink viewTransition to="/research" onClick={onClose} className="nav-link" title="Research">
+                                    <FontAwesomeIcon icon={faAtom} />
+                                    <span>Research</span>
+                                </NavLink>
+                            )}
                         </div>
 
                         <div className="nav-section">

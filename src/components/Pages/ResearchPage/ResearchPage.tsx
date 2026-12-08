@@ -26,7 +26,7 @@ const EXAMPLE_QUESTIONS = [
 
 const ResearchPage = () => {
     const { getToken } = useAuth();
-    const { isPro, isLoading: isStatusLoading } = useUserStatus();
+    const { isPro, aiEnabled, isLoading: isStatusLoading } = useUserStatus();
     const [query, setQuery] = useState('');
     const [copied, setCopied] = useState(false);
     const textareaRef = useRef<HTMLTextAreaElement>(null);
@@ -133,6 +133,26 @@ const ResearchPage = () => {
                 <div className="research-header">
                     <p className="research-eyebrow">Connect the dots</p>
                     <h1>Research</h1>
+                </div>
+            </div>
+        );
+    }
+
+    if (!aiEnabled) {
+        return (
+            <div className="research-page">
+                <div className="research-header">
+                    <p className="research-eyebrow">Pure Reader Mode</p>
+                    <h1>Research</h1>
+                    <p>Cloud AI features are currently turned off in your Settings.</p>
+                </div>
+                <div className="research-upgrade-gate">
+                    <FontAwesomeIcon icon={faLock} />
+                    <h2>Enable Cloud AI to use Research</h2>
+                    <p>Turn on Cloud AI Features in Settings whenever you want to synthesize answers across your saved library.</p>
+                    <Link to="/settings" className="research-upgrade-btn">
+                        Open Settings
+                    </Link>
                 </div>
             </div>
         );

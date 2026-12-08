@@ -54,7 +54,7 @@ interface SummaryResponse {
 const ArticleReader = () => {
     const { articleId } = useParams<{ articleId: string }>();
     const { getToken } = useAuth();
-    const { isPro } = useUserStatus();
+    const { isPro, aiEnabled } = useUserStatus();
     const isOnline = useOnlineStatus();
     const { readingTheme, currentFontOption } = useReadingPreferences();
     const { showWarning } = useToastContext();
@@ -313,49 +313,51 @@ const ArticleReader = () => {
             },
 
             // --- AI Features ---
-            {
-                id: 'ai-summarize',
-                label: article.summary ? 'Show / Hide Summary' : 'Generate AI Summary',
-                icon: faStarHalfStroke,
-                section: 'AI Features',
-                action: () => handleSummarize()
-            },
-            {
-                id: 'ai-podcast',
-                label: showPodcastPlayer ? 'Hide Podcast Player' : 'Open Podcast Player',
-                icon: faPodcast,
-                section: 'AI Features',
-                action: () => setShowPodcastPlayer(!showPodcastPlayer)
-            },
-            {
-                id: 'ai-audio',
-                label: showAudioPlayer ? 'Hide Audio Reader' : 'Open Audio Reader',
-                icon: faHeadphones,
-                section: 'AI Features',
-                action: () => setShowAudioPlayer(!showAudioPlayer)
-            },
-            {
-                id: 'ai-chat',
-                label: isChatMode ? 'Close Article Chat' : 'Chat About Article',
-                icon: faComments,
-                section: 'AI Features',
-                action: () => setIsChatMode(!isChatMode)
-            },
+            ...(aiEnabled ? [
+                {
+                    id: 'ai-summarize',
+                    label: article.summary ? 'Show / Hide Summary' : 'Generate AI Summary',
+                    icon: faStarHalfStroke,
+                    section: 'AI Features',
+                    action: () => handleSummarize()
+                },
+                {
+                    id: 'ai-podcast',
+                    label: showPodcastPlayer ? 'Hide Podcast Player' : 'Open Podcast Player',
+                    icon: faPodcast,
+                    section: 'AI Features',
+                    action: () => setShowPodcastPlayer(!showPodcastPlayer)
+                },
+                {
+                    id: 'ai-audio',
+                    label: showAudioPlayer ? 'Hide Audio Reader' : 'Open Audio Reader',
+                    icon: faHeadphones,
+                    section: 'AI Features',
+                    action: () => setShowAudioPlayer(!showAudioPlayer)
+                },
+                {
+                    id: 'ai-chat',
+                    label: isChatMode ? 'Close Article Chat' : 'Chat About Article',
+                    icon: faComments,
+                    section: 'AI Features',
+                    action: () => setIsChatMode(!isChatMode)
+                },
 
-            // --- Translation ---
-            {
-                id: 'article-translate',
-                label: currentLanguage !== 'original' ? `Restore Original Language` : 'Translate Article...',
-                icon: faLanguage,
-                section: 'Translation',
-                action: () => {
-                    if (currentLanguage !== 'original') {
-                        handleRestoreOriginal();
-                    } else {
-                        setShowTranslateDropdown(!showTranslateDropdown);
+                // --- Translation ---
+                {
+                    id: 'article-translate',
+                    label: currentLanguage !== 'original' ? `Restore Original Language` : 'Translate Article...',
+                    icon: faLanguage,
+                    section: 'Translation',
+                    action: () => {
+                        if (currentLanguage !== 'original') {
+                            handleRestoreOriginal();
+                        } else {
+                            setShowTranslateDropdown(!showTranslateDropdown);
+                        }
                     }
-                }
-            },
+                },
+            ] : []),
         ];
 
         cmds.filter(command => !article?.isPastedText || ![
@@ -702,7 +704,7 @@ const ArticleReader = () => {
                     <FontAwesomeIcon icon={article.isLiked ? faHeartSolid : faHeartRegular} />
                 </motion.button>
 
-                <button
+                {aiEnabled && <button
                     onClick={handleSummarize}
                     className={`action-icon-btn button-summarize ${showSummary ? 'active' : ''} ${article.summary ? 'has-summary' : ''} ${isGeneratingSummary ? 'loading' : ''} ${article.hasContent === false || (!isOnline && !article.summary) ? 'disabled' : ''}`}
                     disabled={isGeneratingSummary || article.hasContent === false || (!isOnline && !article.summary)}
@@ -714,9 +716,9 @@ const ArticleReader = () => {
                 >
                     <FontAwesomeIcon icon={faStarHalfStroke} />
                     {article.summary && article.summaryStatus !== 'pending' && <span className="ready-dot" />}
-                </button>
+                </button>}
 
-                <button
+                {aiEnabled && <button
                     onClick={() => {
                         const next = !showPodcastPlayer;
                         setShowPodcastPlayer(next);
@@ -728,9 +730,9 @@ const ArticleReader = () => {
                 >
                     <FontAwesomeIcon icon={faPodcast} />
                     {isOnline && article.audioLocation && <span className="ready-dot" />}
-                </button>
+                </button>}
 
-                <button
+                {aiEnabled && <button
                     onClick={() => {
                         const next = !showAudioPlayer;
                         setShowAudioPlayer(next);
@@ -742,9 +744,9 @@ const ArticleReader = () => {
                 >
                     <FontAwesomeIcon icon={faHeadphones} />
                     {isOnline && article.narrationLocation && <span className="ready-dot" />}
-                </button>
+                </button>}
 
-                {!article.isPastedText && <button
+                {aiEnabled && !article.isPastedText && <button
                     onClick={() => {
                         const nextChat = !isChatMode;
                         setIsChatMode(nextChat);
@@ -759,7 +761,7 @@ const ArticleReader = () => {
                 </button>}
 
                 {/* Translation Dropdown */}
-                <div className="action-dropdown-container">
+                {aiEnabled && <div className="action-dropdown-container">
                     <button
                         className={`action-icon-btn button-translate ${currentLanguage !== 'original' ? 'active' : ''} ${!isOnline ? 'disabled' : ''}`}
                         onClick={() => setShowTranslateDropdown(!showTranslateDropdown)}
@@ -809,7 +811,7 @@ const ArticleReader = () => {
                             </motion.div>
                         )}
                     </AnimatePresence>
-                </div>
+                </div>}
 
                 <div className="actions-dropdown">
                     <button

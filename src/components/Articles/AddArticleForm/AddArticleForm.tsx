@@ -6,6 +6,7 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faPlus, faSpinner, faPuzzlePiece, faClipboard, faXmark, faFilePdf, faCloudArrowUp, faTriangleExclamation, faArrowUpRightFromSquare } from '@fortawesome/free-solid-svg-icons';
 import { useToastContext } from '../../../context/toastContextUtils';
 import { useApiErrorHandler } from '../../../hooks/useApiErrorHandler';
+import { useUserStatus } from '../../../hooks/useUserStatus';
 import { TIP_STORAGE_KEYS, hasSeenTip, markTipSeen, notificationTips } from '../../../constants/notificationTips';
 import TurnstileWidget, { type TurnstileWidgetHandle } from '../../TurnstileWidget/TurnstileWidget';
 import './AddArticleForm.scss';
@@ -69,6 +70,7 @@ const AddArticleForm: React.FC<AddArticleFormProps> = ({
     onSavedArticle,
 }) => {
     const { getToken } = useAuth();
+    const { aiEnabled } = useUserStatus();
     const { showSuccess, showWarning, showInfo } = useToastContext();
     const { handleApiError, handleGenericError } = useApiErrorHandler();
     const [inputMode, setInputMode] = useState<'url' | 'text' | 'pdf'>(
@@ -79,6 +81,7 @@ const AddArticleForm: React.FC<AddArticleFormProps> = ({
     const [pastedTitle, setPastedTitle] = useState(initialTitle);
     const [pdfFile, setPdfFile] = useState<File | null>(null);
     const [pdfTitle, setPdfTitle] = useState(initialTitle);
+    const [indexForAi, setIndexForAi] = useState(true);
     const [isDraggingPdf, setIsDraggingPdf] = useState(false);
     const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
     const [failedExtraction, setFailedExtraction] = useState<FailedExtractionState | null>(null);
@@ -117,6 +120,7 @@ const AddArticleForm: React.FC<AddArticleFormProps> = ({
                 if (replaceId) {
                     formData.append('replaceUserArticleId', replaceId);
                 }
+                formData.append('indexForAi', String(aiEnabled && indexForAi));
 
                 const response = await fetch(apiUrl('/articles/upload-pdf'), {
                     method: 'POST',
@@ -148,6 +152,7 @@ const AddArticleForm: React.FC<AddArticleFormProps> = ({
                             content: value,
                             title,
                             replaceUserArticleId: replaceId || undefined,
+                            indexForAi: aiEnabled && indexForAi,
                             'cf-turnstile-response': cfTurnstileResponse,
                         }
                         : { url: value, 'cf-turnstile-response': cfTurnstileResponse }
@@ -456,7 +461,28 @@ const AddArticleForm: React.FC<AddArticleFormProps> = ({
                         </div>
                         <div className="pasted-text-footer">
                             <div className="pasted-meta">
-                                <span>Extracted into Clean Reader with highlights, summaries &amp; audio</span>
+                                {aiEnabled ? (
+                                    <label
+                                        style={{
+                                            display: 'inline-flex',
+                                            alignItems: 'center',
+                                            gap: '6px',
+                                            cursor: 'pointer',
+                                            fontSize: '0.82rem',
+                                        }}
+                                        title="Processed via paid API, never used to train models"
+                                    >
+                                        <input
+                                            type="checkbox"
+                                            checked={indexForAi}
+                                            onChange={(e) => setIndexForAi(e.target.checked)}
+                                            disabled={isImporting}
+                                        />
+                                        <span>Index for AI search (never used for training)</span>
+                                    </label>
+                                ) : (
+                                    <span>Extracted into Clean Reader · AI indexing is off</span>
+                                )}
                             </div>
                             <div className="pasted-actions">
                                 {(pdfFile || pdfTitle) && (
@@ -527,6 +553,29 @@ const AddArticleForm: React.FC<AddArticleFormProps> = ({
                                     <span className={`pasted-limit ${pastedStats.isOverLimit ? 'over' : ''}`}>
                                         {Math.round(pastedStats.bytes / 1024)} / 64 KB
                                     </span>
+                                )}
+                                {aiEnabled ? (
+                                    <label
+                                        style={{
+                                            display: 'inline-flex',
+                                            alignItems: 'center',
+                                            gap: '6px',
+                                            cursor: 'pointer',
+                                            fontSize: '0.82rem',
+                                            marginLeft: '8px',
+                                        }}
+                                        title="Processed via paid API, never used to train models"
+                                    >
+                                        <input
+                                            type="checkbox"
+                                            checked={indexForAi}
+                                            onChange={(e) => setIndexForAi(e.target.checked)}
+                                            disabled={isImporting}
+                                        />
+                                        <span>Index for AI search</span>
+                                    </label>
+                                ) : (
+                                    <span style={{ marginLeft: '8px', opacity: 0.8 }}>AI indexing is off</span>
                                 )}
                             </div>
                             <div className="pasted-actions">

@@ -18,7 +18,7 @@ const Settings = () => {
     const { openUserProfile } = useClerk();
     const navigate = useNavigate();
     const { credits, fetchCredits, loading } = useUserCredits();
-    const { isPro } = useUserStatus();
+    const { isPro, aiEnabled, setAiEnabled } = useUserStatus();
     const { appearance, setAppearance, theme, setTheme, activeAppearance } = useTheme();
     const { readingFont, readingTheme, setReadingFont, setReadingTheme, fontOptions } = useReadingPreferences();
 
@@ -38,6 +38,10 @@ const Settings = () => {
     const [mcpEndpointUrl, setMcpEndpointUrl] = useState('');
     const [mcpToken, setMcpToken] = useState<string | null>(null);
     const [mcpBusy, setMcpBusy] = useState(false);
+    const [aiToggleBusy, setAiToggleBusy] = useState(false);
+    const [unindexedCount, setUnindexedCount] = useState<number>(0);
+    const [isBackfillingAi, setIsBackfillingAi] = useState(false);
+    const [backfillQueued, setBackfillQueued] = useState(false);
     const [copiedMcpConfig, setCopiedMcpConfig] = useState(false);
     const [copiedMcpPrompt, setCopiedMcpPrompt] = useState(false);
     const [showWaveform, setShowWaveform] = useState(() => {
@@ -56,6 +60,77 @@ const Settings = () => {
     useEffect(() => {
         fetchCredits();
     }, []);
+
+    useEffect(() => {
+        if (!aiEnabled) {
+            setUnindexedCount(0);
+            setBackfillQueued(false);
+            return;
+        }
+        let isCancelled = false;
+        const loadIndexingStatus = async () => {
+            try {
+                const token = await getToken();
+                if (!token) return;
+                const response = await fetch(apiUrl('/users/me/ai-indexing-status'), {
+                    headers: { Authorization: `Bearer ${token}` },
+                });
+                if (!response.ok) return;
+                const data = await response.json();
+                if (!isCancelled) {
+                    setUnindexedCount(typeof data?.unindexedCount === 'number' ? data.unindexedCount : 0);
+                }
+            } catch (err) {
+                console.error('Failed to load AI indexing status:', err);
+            }
+        };
+        void loadIndexingStatus();
+        return () => {
+            isCancelled = true;
+        };
+    }, [aiEnabled, getToken]);
+
+    const handleToggleAi = async () => {
+        setAiToggleBusy(true);
+        const nextValue = !aiEnabled;
+        try {
+            await setAiEnabled(nextValue);
+            setBackfillQueued(false);
+            showSuccess(
+                nextValue ? 'Cloud AI Enabled' : 'Pure Reader Mode Enabled',
+                nextValue
+                    ? 'AI features are now active for new saves and on-demand actions.'
+                    : 'Cloud AI features are hidden and no articles, PDFs, or notes will be sent to AI.',
+            );
+        } catch {
+            showError('Update Failed', 'Could not update your AI preference. Please try again.');
+        } finally {
+            setAiToggleBusy(false);
+        }
+    };
+
+    const handleTriggerBackfill = async () => {
+        setIsBackfillingAi(true);
+        try {
+            const token = await getToken();
+            const response = await fetch(apiUrl('/users/me/ai-index-backfill'), {
+                method: 'POST',
+                headers: { Authorization: `Bearer ${token}` },
+            });
+            if (!response.ok) {
+                throw new Error('Failed to start indexing.');
+            }
+            setBackfillQueued(true);
+            showSuccess(
+                'Indexing Started',
+                'Your previously saved items are being indexed for semantic search in the background.',
+            );
+        } catch (err) {
+            showError('Indexing Failed', (err as Error).message || 'Could not queue indexing.');
+        } finally {
+            setIsBackfillingAi(false);
+        }
+    };
 
     useEffect(() => {
         let isCancelled = false;
@@ -307,7 +382,82 @@ const Settings = () => {
                 {activeTab === 'account' && (
                     <div className="settings-column account-layout">
                         <div className="account-column">
-                            {credits && (
+                            <div className="settings-section preferences-section">
+                                <h2><FontAwesomeIcon icon={faWandMagicSparkles} /> AI &amp; Privacy</h2>
+                                <p className="section-desc">
+                                    Control whether LaterLeaf uses cloud AI for summaries, podcasts, chat, translation, and semantic search. Paid API requests are never used to train models.
+                                </p>
+                                <div className="preference-item no-border">
+                                    <div className="preference-info">
+                                        <div className="pref-title">
+                                            <span>Cloud AI Features</span>
+                                        </div>
+                                        <p>
+                                            {aiEnabled
+                                                ? 'Enabled — summaries, podcasts, and chat run only when you click them; saved items are indexed for semantic search.'
+                                                : 'Disabled (Pure Reader mode) — AI UI is hidden and nothing you save or upload is sent to cloud AI.'}
+                                        </p>
+                                    </div>
+                                    <div className="preference-control">
+                                        <button
+                                            type="button"
+                                            className={`toggle-btn ${aiEnabled ? 'active' : ''}`}
+                                            onClick={() => { void handleToggleAi(); }}
+                                            disabled={aiToggleBusy}
+                                        >
+                                            {aiToggleBusy ? 'Saving...' : (aiEnabled ? 'Enabled' : 'Disabled')}
+                                        </button>
+                                    </div>
+                                </div>
+
+                                {aiEnabled && unindexedCount > 0 && (
+                                    <div
+                                        style={{
+                                            marginTop: '12px',
+                                            padding: '12px 14px',
+                                            borderRadius: '8px',
+                                            border: '1px solid var(--card-border)',
+                                            background: 'var(--bg-secondary, rgba(255,255,255,0.03))',
+                                            display: 'flex',
+                                            justifyContent: 'space-between',
+                                            alignItems: 'center',
+                                            gap: '12px',
+                                            flexWrap: 'wrap',
+                                        }}
+                                    >
+                                        <div style={{ fontSize: '0.88rem', color: 'var(--text-color-secondary)' }}>
+                                            {backfillQueued
+                                                ? `Indexing ${unindexedCount} item${unindexedCount === 1 ? '' : 's'} in the background for semantic search.`
+                                                : `You have ${unindexedCount} item${unindexedCount === 1 ? '' : 's'} saved while AI was off (or excluded from indexing).`}
+                                        </div>
+                                        {!backfillQueued && (
+                                            <button
+                                                type="button"
+                                                onClick={() => { void handleTriggerBackfill(); }}
+                                                disabled={isBackfillingAi}
+                                                style={{
+                                                    padding: '6px 12px',
+                                                    background: 'var(--primary-color)',
+                                                    color: 'var(--button-text, #052e16)',
+                                                    border: 'none',
+                                                    borderRadius: '6px',
+                                                    fontWeight: 600,
+                                                    fontSize: '0.84rem',
+                                                    cursor: isBackfillingAi ? 'wait' : 'pointer',
+                                                    display: 'inline-flex',
+                                                    alignItems: 'center',
+                                                    gap: '6px',
+                                                }}
+                                            >
+                                                <FontAwesomeIcon icon={isBackfillingAi ? faSpinner : faWandMagicSparkles} spin={isBackfillingAi} />
+                                                {isBackfillingAi ? 'Starting...' : 'Index for AI Search'}
+                                            </button>
+                                        )}
+                                    </div>
+                                )}
+                            </div>
+
+                            {credits && aiEnabled && (
                                 <div className="settings-section credits-section">
                                     <h2>Usage & Credits</h2>
                                     <p className="section-desc">Your monthly credit usage for AI features.</p>

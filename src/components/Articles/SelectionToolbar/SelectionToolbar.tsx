@@ -3,6 +3,7 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import { useAuth } from '@clerk/react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faHighlighter, faNoteSticky, faTrash, faWandMagicSparkles, faSpinner, faXmark } from '@fortawesome/free-solid-svg-icons';
+import { useUserStatus } from '../../../hooks/useUserStatus';
 import './SelectionToolbar.scss';
 
 export interface Highlight {
@@ -22,6 +23,7 @@ const HIGHLIGHT_COLORS = ['yellow', 'green', 'blue', 'pink', 'orange'];
 
 export default function SelectionToolbar({ articleId, contentRef }: SelectionToolbarProps) {
     const { getToken } = useAuth();
+    const { aiEnabled } = useUserStatus();
     const [highlights, setHighlights] = useState<Highlight[]>([]);
     const [toolbarPos, setToolbarPos] = useState<{ x: number; y: number } | null>(null);
     const [selectedText, setSelectedText] = useState('');
@@ -328,16 +330,20 @@ export default function SelectionToolbar({ articleId, contentRef }: SelectionToo
                             title={`Highlight ${color}`}
                         />
                     ))}
-                    <span className="toolbar-divider" />
-                    <button
-                        type="button"
-                        className="explain-btn"
-                        onClick={() => { void handleExplain(); }}
-                        title="Explain this passage in plain English"
-                    >
-                        <FontAwesomeIcon icon={faWandMagicSparkles} />
-                        <span>Explain</span>
-                    </button>
+                    {aiEnabled && (
+                        <>
+                            <span className="toolbar-divider" />
+                            <button
+                                type="button"
+                                className="explain-btn"
+                                onClick={() => { void handleExplain(); }}
+                                title="Explain this passage in plain English"
+                            >
+                                <FontAwesomeIcon icon={faWandMagicSparkles} />
+                                <span>Explain</span>
+                            </button>
+                        </>
+                    )}
                 </div>
             )}
         </div>

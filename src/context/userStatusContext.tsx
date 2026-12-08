@@ -1,11 +1,13 @@
 import { apiUrl } from '../constants/api';
-import { createContext, type ReactNode } from 'react';
+import { createContext, useCallback, type ReactNode } from 'react';
 import { useAuth } from "@clerk/react";
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 
 interface UserStatusContextType {
     isPro: boolean;
+    aiEnabled: boolean;
     isLoading: boolean;
+    setAiEnabled: (enabled: boolean) => Promise<void>;
 }
 
 export const USER_STATUS_QUERY_KEY = ['user', 'status'] as const;
@@ -34,6 +36,7 @@ export const UserStatusContext = createContext<UserStatusContextType | undefined
 
 export const UserStatusProvider = ({ children }: { children: ReactNode }) => {
     const { getToken, isSignedIn } = useAuth();
+    const queryClient = useQueryClient();
 
     const { data, isLoading } = useQuery({
         queryKey: USER_STATUS_QUERY_KEY,
@@ -45,9 +48,44 @@ export const UserStatusProvider = ({ children }: { children: ReactNode }) => {
     });
 
     const isPro = data?.hasProAccess ?? false;
+    const aiEnabled = data?.user?.aiEnabled !== false;
+
+    const setAiEnabled = useCallback(async (enabled: boolean) => {
+        const token = await getToken();
+        if (!token) {
+            throw new Error('Missing auth token');
+        }
+
+        const response = await fetch(apiUrl('/users/me/preferences'), {
+            method: 'PATCH',
+            headers: {
+                Authorization: `Bearer ${token}`,
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({ aiEnabled: enabled }),
+        });
+
+        if (!response.ok) {
+            throw new Error('Failed to update AI preference');
+        }
+
+        queryClient.setQueryData(USER_STATUS_QUERY_KEY, (prev: Record<string, unknown> | undefined) => {
+            if (!prev) return prev;
+            const prevUser = (prev.user as Record<string, unknown> | undefined) ?? {};
+            return {
+                ...prev,
+                user: {
+                    ...prevUser,
+                    aiEnabled: enabled,
+                },
+            };
+        });
+
+        await queryClient.invalidateQueries({ queryKey: USER_STATUS_QUERY_KEY });
+    }, [getToken, queryClient]);
 
     return (
-        <UserStatusContext.Provider value={{ isPro, isLoading }}>
+        <UserStatusContext.Provider value={{ isPro, aiEnabled, isLoading, setAiEnabled }}>
             {children}
         </UserStatusContext.Provider>
     );

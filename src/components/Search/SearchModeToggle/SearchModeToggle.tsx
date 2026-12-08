@@ -1,13 +1,21 @@
-import { useRef, useLayoutEffect, useState, useCallback } from 'react';
+import { useRef, useLayoutEffect, useEffect, useState, useCallback } from 'react';
 import { useSearch } from '../../../hooks/searchHook';
+import { useUserStatus } from '../../../hooks/useUserStatus';
 import './SearchModeToggle.scss';
 
 const SearchModeToggle = () => {
     const { searchMode, setSearchMode } = useSearch();
+    const { aiEnabled } = useUserStatus();
     const containerRef = useRef<HTMLDivElement>(null);
     const semanticRef = useRef<HTMLButtonElement>(null);
     const keywordRef = useRef<HTMLButtonElement>(null);
     const [sliderStyle, setSliderStyle] = useState<{ left: number; width: number }>({ left: 0, width: 0 });
+
+    useEffect(() => {
+        if (!aiEnabled && searchMode === 'semantic') {
+            setSearchMode('keyword');
+        }
+    }, [aiEnabled, searchMode, setSearchMode]);
 
     const updateSlider = useCallback(() => {
         const activeRef = searchMode === 'semantic' ? semanticRef : keywordRef;
@@ -27,6 +35,10 @@ const SearchModeToggle = () => {
         observer.observe(container);
         return () => observer.disconnect();
     }, [updateSlider]);
+
+    if (!aiEnabled) {
+        return null;
+    }
 
     return (
         <div ref={containerRef} className={`search-mode-toggle ${searchMode === 'semantic' ? 'is-semantic' : ''}`}>

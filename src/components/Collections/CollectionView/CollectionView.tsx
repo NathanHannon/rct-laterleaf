@@ -23,7 +23,7 @@ const CollectionView: React.FC = () => {
     const navigate = useNavigate();
     const queryClient = useQueryClient();
     const { triggerImplode } = useCollectionAnimation();
-    const { isPro } = useUserStatus();
+    const { isPro, aiEnabled } = useUserStatus();
     const userHasPro = hasProAccess(isPro);
     const { showError, showSuccess } = useToast();
     const [showAddModal, setShowAddModal] = useState(false);
@@ -315,7 +315,7 @@ const CollectionView: React.FC = () => {
                     </motion.span>
                 </div>
                 <div className="collection-header-actions">
-                    <button
+                    {aiEnabled && <button
                         onClick={handleSynthesizeClick}
                         className="synthesize-btn"
                         disabled={synthesizeMutation.isPending || (userHasPro && articles.length < 2)}
@@ -333,7 +333,7 @@ const CollectionView: React.FC = () => {
                         />
                         <span>{synthesizeMutation.isPending ? 'Synthesizing…' : 'Synthesize Brief'}</span>
                         {!userHasPro && <span className="synthesize-pro-tag">PRO</span>}
-                    </button>
+                    </button>}
                     <button
                         onClick={() => setShowAddModal(true)}
                         className="add-article-btn"
