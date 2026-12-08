@@ -14,6 +14,15 @@ export default defineConfig({
         short_name: 'LaterLeaf',
         description: 'Don\'t just save it. Understand it.',
         theme_color: '#ffffff',
+        share_target: {
+          action: '/share',
+          method: 'GET',
+          params: {
+            title: 'title',
+            text: 'text',
+            url: 'url',
+          },
+        },
         icons: [
           {
             src: 'android-chrome-192x192.png',

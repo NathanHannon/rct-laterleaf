@@ -691,3 +691,34 @@
     }
     :is(.placeholder-icon, .preview-icon) { color: #17483c; opacity: 1; transform: rotate(-8deg); }
 }
+
+.url-only-fallback-bar {
+    display: flex;
+    gap: .5rem;
+    padding: .65rem 1rem;
+    border-top: 1px solid var(--card-border);
+    background: color-mix(in srgb, var(--primary-color) 4%, var(--card-bg));
+
+    .url-only-fallback-btn {
+        flex: 1;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: .4rem;
+        min-height: 36px;
+        padding: .4rem .65rem;
+        border: 1px solid var(--card-border);
+        border-radius: 4px;
+        background: var(--card-bg);
+        color: var(--text-color);
+        font-size: .78rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: border-color .15s ease, color .15s ease;
+
+        &:hover {
+            border-color: var(--primary-color);
+            color: var(--primary-color);
+        }
+    }
+}

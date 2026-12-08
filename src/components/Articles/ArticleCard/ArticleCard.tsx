@@ -3,9 +3,11 @@ import './ArticleCard.scss';
 import { Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'motion/react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faArchive, faTrash, faEllipsisV, faFolderPlus, faPlus, faExternalLinkAlt, faShieldAlt, faStarHalfStroke, faPodcast } from '@fortawesome/free-solid-svg-icons';
+import { useQueryClient } from '@tanstack/react-query';
+import { faArchive, faTrash, faEllipsisV, faFolderPlus, faPlus, faExternalLinkAlt, faShieldAlt, faStarHalfStroke, faPodcast, faClipboard, faFilePdf } from '@fortawesome/free-solid-svg-icons';
 import BookmarkLeafIcon from '../../Common/LaterLeafLogo/BookmarkLeafIcon';
 import CollectionSelector from '../../Collections/CollectionSelector/CollectionSelector';
+import AddContentFallbackModal from '../AddContentFallbackModal/AddContentFallbackModal';
 import { extractUrlMetadata, getDomainColor } from '../../../utils/urlMetadata';
 import { getReadingProgress } from '../../../utils/readingProgress';
 import type { ArticleCardProps } from '../../../interfaces/props/article-card-props';
@@ -20,13 +22,16 @@ const ArticleCard: React.FC<ArticleCardProps> = ({
 }) => {
     // Destructure both standard and metadata fields
     const {
-        id, imageUrl, title, excerpt, isBookmarked, isArchived, isUrlOnly, isPastedText, url,
+        id, userArticleId, imageUrl, title, excerpt, isBookmarked, isArchived, isUrlOnly, isPastedText, hasContent, url,
         // Rich metadata fields
         siteName, siteIcon, ogImage, ogDescription, themeColor
     } = article;
+    const queryClient = useQueryClient();
     const [isBookmarkAnimating, setIsBookmarkAnimating] = useState(false);
     const [showDropdown, setShowDropdown] = useState(false);
     const [showCollectionSelector, setShowCollectionSelector] = useState(false);
+    const [fallbackModalMode, setFallbackModalMode] = useState<'text' | 'pdf' | null>(null);
+    const canAddFallbackContent = Boolean(userArticleId && (isUrlOnly || hasContent === false));
     const hasCoverImage = Boolean(ogImage || imageUrl);
     const currentBookmarkState = isBookmarked;
     const savedProgress = getReadingProgress(id)?.progress ?? 0;
@@ -131,7 +136,7 @@ const ArticleCard: React.FC<ArticleCardProps> = ({
                                 </h2>
 
                                 <p className="preview-description">
-                                    {ogDescription || excerpt || 'Content extraction is being retried automatically. Click to view the original article.'}
+                                    {ogDescription || excerpt || 'Saved as a link only. Open the original article, or paste text / upload a PDF to read in Clean Reader.'}
                                 </p>
 
                                 <div className="preview-footer">
@@ -207,6 +212,28 @@ const ArticleCard: React.FC<ArticleCardProps> = ({
                     </Link>
                 )}
 
+                {/* Inline fallback bar for link-only / restricted cards on both desktop and mobile */}
+                {canAddFallbackContent && !onAddToLibrary && (
+                    <div className="url-only-fallback-bar" onClick={handleActionClick}>
+                        <button
+                            type="button"
+                            className="url-only-fallback-btn"
+                            onClick={() => setFallbackModalMode('text')}
+                        >
+                            <FontAwesomeIcon icon={faClipboard} />
+                            <span>Paste text</span>
+                        </button>
+                        <button
+                            type="button"
+                            className="url-only-fallback-btn"
+                            onClick={() => setFallbackModalMode('pdf')}
+                        >
+                            <FontAwesomeIcon icon={faFilePdf} />
+                            <span>Upload PDF</span>
+                        </button>
+                    </div>
+                )}
+
                 {/* Updated Actions with Dropdown */}
                 <div className="article-card-actions" onClick={handleActionClick}>
                     {onAddToLibrary ? (
@@ -254,6 +281,18 @@ const ArticleCard: React.FC<ArticleCardProps> = ({
                                             exit={{ opacity: 0, scale: 0.95, y: -10 }}
                                             transition={{ duration: 0.15 }}
                                         >
+                                            {canAddFallbackContent && (
+                                                <button
+                                                    onClick={() => {
+                                                        setFallbackModalMode('text');
+                                                        setTimeout(() => setShowDropdown(false), 50);
+                                                    }}
+                                                    className="dropdown-item"
+                                                >
+                                                    <FontAwesomeIcon icon={faClipboard} />
+                                                    <span>Add text or PDF</span>
+                                                </button>
+                                            )}
                                             {!isPastedText && <button
                                                 onClick={() => {
                                                     setShowCollectionSelector(true);
@@ -304,6 +343,20 @@ const ArticleCard: React.FC<ArticleCardProps> = ({
                 onClose={() => setShowCollectionSelector(false)}
                 articleId={id ?? ''}
             />}
+
+            {canAddFallbackContent && fallbackModalMode && (
+                <AddContentFallbackModal
+                    isOpen={Boolean(fallbackModalMode)}
+                    onClose={() => setFallbackModalMode(null)}
+                    userArticleId={userArticleId}
+                    articleUrl={url}
+                    articleTitle={title}
+                    initialMode={fallbackModalMode}
+                    onUpgraded={() => {
+                        void queryClient.invalidateQueries({ queryKey: ['articles'] });
+                    }}
+                />
+            )}
         </>
     );
 };

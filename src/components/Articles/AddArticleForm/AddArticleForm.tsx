@@ -3,7 +3,7 @@ import React, { useMemo, useRef, useState } from 'react';
 import { useAuth } from "@clerk/react";
 import { useMutation } from '@tanstack/react-query';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faPlus, faSpinner, faPuzzlePiece, faClipboard, faXmark, faFilePdf, faCloudArrowUp } from '@fortawesome/free-solid-svg-icons';
+import { faPlus, faSpinner, faPuzzlePiece, faClipboard, faXmark, faFilePdf, faCloudArrowUp, faTriangleExclamation, faArrowUpRightFromSquare } from '@fortawesome/free-solid-svg-icons';
 import { useToastContext } from '../../../context/toastContextUtils';
 import { useApiErrorHandler } from '../../../hooks/useApiErrorHandler';
 import { TIP_STORAGE_KEYS, hasSeenTip, markTipSeen, notificationTips } from '../../../constants/notificationTips';
@@ -28,24 +28,66 @@ function deriveFallbackTitle(text: string): string {
     return firstLine.length > 72 ? `${firstLine.slice(0, 72).trimEnd()}…` : firstLine;
 }
 
-interface AddArticleFormProps {
-    onArticleAdded: () => void;
+function formatHost(url?: string): string {
+    if (!url) return '';
+    try {
+        return new URL(url).hostname.replace(/^www\./, '');
+    } catch {
+        return url;
+    }
 }
 
-const AddArticleForm: React.FC<AddArticleFormProps> = ({ onArticleAdded }) => {
+interface AddArticleFormProps {
+    onArticleAdded: () => void;
+    initialMode?: 'url' | 'text' | 'pdf';
+    initialUrl?: string;
+    initialText?: string;
+    initialTitle?: string;
+    replaceUserArticleId?: string;
+    replacingUrl?: string;
+    hideUrlMode?: boolean;
+    embedded?: boolean;
+    onSavedArticle?: (data: { id?: string; success?: boolean; userArticleId?: string }) => void;
+}
+
+interface FailedExtractionState {
+    url: string;
+    userArticleId?: string;
+    message?: string;
+}
+
+const AddArticleForm: React.FC<AddArticleFormProps> = ({
+    onArticleAdded,
+    initialMode = 'url',
+    initialUrl = '',
+    initialText = '',
+    initialTitle = '',
+    replaceUserArticleId,
+    replacingUrl,
+    hideUrlMode = false,
+    embedded = false,
+    onSavedArticle,
+}) => {
     const { getToken } = useAuth();
     const { showSuccess, showWarning, showInfo } = useToastContext();
     const { handleApiError, handleGenericError } = useApiErrorHandler();
-    const [inputMode, setInputMode] = useState<'url' | 'text' | 'pdf'>('url');
-    const [newLink, setNewLink] = useState('');
-    const [pastedText, setPastedText] = useState('');
-    const [pastedTitle, setPastedTitle] = useState('');
+    const [inputMode, setInputMode] = useState<'url' | 'text' | 'pdf'>(
+        hideUrlMode && initialMode === 'url' ? 'text' : initialMode
+    );
+    const [newLink, setNewLink] = useState(initialUrl);
+    const [pastedText, setPastedText] = useState(initialText);
+    const [pastedTitle, setPastedTitle] = useState(initialTitle);
     const [pdfFile, setPdfFile] = useState<File | null>(null);
-    const [pdfTitle, setPdfTitle] = useState('');
+    const [pdfTitle, setPdfTitle] = useState(initialTitle);
     const [isDraggingPdf, setIsDraggingPdf] = useState(false);
     const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
+    const [failedExtraction, setFailedExtraction] = useState<FailedExtractionState | null>(null);
+    const [inlineReplace, setInlineReplace] = useState<{ userArticleId: string; url: string } | null>(null);
     const turnstileRef = useRef<TurnstileWidgetHandle>(null);
     const fileInputRef = useRef<HTMLInputElement>(null);
+
+    const activeReplaceId = replaceUserArticleId || inlineReplace?.userArticleId;
+    const activeReplaceUrl = replacingUrl || inlineReplace?.url;
 
     const importMutation = useMutation({
         mutationFn: async ({
@@ -54,12 +96,14 @@ const AddArticleForm: React.FC<AddArticleFormProps> = ({ onArticleAdded }) => {
             title,
             file,
             cfTurnstileResponse,
+            replaceId,
         }: {
             mode: 'url' | 'text' | 'pdf';
             value?: string;
             title?: string;
             file?: File;
             cfTurnstileResponse: string;
+            replaceId?: string;
         }) => {
             const token = await getToken();
 
@@ -69,6 +113,9 @@ const AddArticleForm: React.FC<AddArticleFormProps> = ({ onArticleAdded }) => {
                 formData.append('file', file);
                 if (title) {
                     formData.append('title', title);
+                }
+                if (replaceId) {
+                    formData.append('replaceUserArticleId', replaceId);
                 }
 
                 const response = await fetch(apiUrl('/articles/upload-pdf'), {
@@ -85,7 +132,7 @@ const AddArticleForm: React.FC<AddArticleFormProps> = ({ onArticleAdded }) => {
                     return null;
                 }
 
-                return response.json();
+                return { data: await response.json(), submittedUrl: value, wasReplace: Boolean(replaceId) };
             }
 
             const isPastedText = mode === 'text';
@@ -97,7 +144,12 @@ const AddArticleForm: React.FC<AddArticleFormProps> = ({ onArticleAdded }) => {
                 },
                 body: JSON.stringify(
                     isPastedText
-                        ? { content: value, title, 'cf-turnstile-response': cfTurnstileResponse }
+                        ? {
+                            content: value,
+                            title,
+                            replaceUserArticleId: replaceId || undefined,
+                            'cf-turnstile-response': cfTurnstileResponse,
+                        }
                         : { url: value, 'cf-turnstile-response': cfTurnstileResponse }
                 )
             });
@@ -107,36 +159,53 @@ const AddArticleForm: React.FC<AddArticleFormProps> = ({ onArticleAdded }) => {
                 return null;
             }
 
-            return response.json();
+            return { data: await response.json(), submittedUrl: value, wasReplace: Boolean(replaceId) };
         },
-        onSuccess: (data) => {
-            if (data === null) return; // Error was already handled
+        onSuccess: (result) => {
+            if (result === null) return; // Error was already handled
+            const { data, submittedUrl, wasReplace } = result;
             setNewLink('');
             setPastedText('');
             setPastedTitle('');
             setPdfFile(null);
             setPdfTitle('');
+            setInlineReplace(null);
             if (fileInputRef.current) {
                 fileInputRef.current.value = '';
             }
             onArticleAdded();
+            onSavedArticle?.(data);
 
             if (data.sourceType === 'pdf') {
-                showSuccess('PDF saved!', 'Text extracted and ready in Clean Reader.');
+                setFailedExtraction(null);
+                showSuccess(
+                    wasReplace ? 'Article updated with PDF!' : 'PDF saved!',
+                    'Text extracted and ready in Clean Reader.'
+                );
                 return;
             }
 
             if (data.isPastedText) {
-                showSuccess('Text saved!', 'Your text is ready to read and summarize.');
+                setFailedExtraction(null);
+                showSuccess(
+                    wasReplace ? 'Article updated with pasted text!' : 'Text saved!',
+                    'Your text is ready to read and summarize.'
+                );
                 return;
             }
 
             if (data.success === false) {
+                setFailedExtraction({
+                    url: submittedUrl || '',
+                    userArticleId: data.userArticleId,
+                    message: data.message,
+                });
                 showWarning(
                     'Saved Link Only',
-                    `${notificationTips.extensionImport.message} We couldn\'t extract the content, so this article was saved as a link.`
+                    "We couldn't extract the full text. You can paste the article text or upload a PDF below."
                 );
             } else {
+                setFailedExtraction(null);
                 showSuccess('Article Saved!', 'The article has been successfully added to your list.');
 
                 if (!hasSeenTip(TIP_STORAGE_KEYS.extensionImport)) {
@@ -203,6 +272,7 @@ const AddArticleForm: React.FC<AddArticleFormProps> = ({ onArticleAdded }) => {
                 file: pdfFile,
                 title: pdfTitle.trim() || undefined,
                 cfTurnstileResponse: turnstileToken,
+                replaceId: activeReplaceId,
             });
             return;
         }
@@ -214,7 +284,23 @@ const AddArticleForm: React.FC<AddArticleFormProps> = ({ onArticleAdded }) => {
             value,
             title: inputMode === 'text' ? pastedTitle.trim() : undefined,
             cfTurnstileResponse: turnstileToken,
+            replaceId: inputMode === 'text' ? activeReplaceId : undefined,
         });
+    };
+
+    const startFallbackFromFailure = (targetMode: 'text' | 'pdf') => {
+        if (!failedExtraction) return;
+        if (failedExtraction.userArticleId) {
+            setInlineReplace({
+                userArticleId: failedExtraction.userArticleId,
+                url: failedExtraction.url,
+            });
+        }
+        setFailedExtraction(null);
+        setInputMode(targetMode);
+        if (targetMode === 'text') {
+            requestAnimationFrame(() => textareaRef.current?.focus());
+        }
     };
 
     const handleImportArticle = (e: React.FormEvent) => {
@@ -255,12 +341,31 @@ const AddArticleForm: React.FC<AddArticleFormProps> = ({ onArticleAdded }) => {
     };
 
     return (
-        <div className="add-article-wrapper">
+        <div className={`add-article-wrapper ${embedded ? 'is-embedded' : ''}`}>
             <div className="add-article-mode" role="group" aria-label="What would you like to save?">
-                <button type="button" className={inputMode === 'url' ? 'active' : ''} aria-pressed={inputMode === 'url'} onClick={() => setInputMode('url')}>Link</button>
+                {!hideUrlMode && (
+                    <button type="button" className={inputMode === 'url' ? 'active' : ''} aria-pressed={inputMode === 'url'} onClick={() => setInputMode('url')}>Link</button>
+                )}
                 <button type="button" className={inputMode === 'text' ? 'active' : ''} aria-pressed={inputMode === 'text'} onClick={() => setInputMode('text')}>Copied text</button>
                 <button type="button" className={inputMode === 'pdf' ? 'active' : ''} aria-pressed={inputMode === 'pdf'} onClick={() => setInputMode('pdf')}>PDF</button>
             </div>
+            {activeReplaceId && inputMode !== 'url' && (
+                <div className="upgrade-context-pill">
+                    <span>
+                        Adding full text for <strong>{formatHost(activeReplaceUrl) || 'saved link'}</strong>
+                    </span>
+                    {!replaceUserArticleId && (
+                        <button
+                            type="button"
+                            className="upgrade-context-clear"
+                            onClick={() => setInlineReplace(null)}
+                            aria-label="Save as a separate item instead"
+                        >
+                            <FontAwesomeIcon icon={faXmark} />
+                        </button>
+                    )}
+                </div>
+            )}
             <label className="save-article-label" htmlFor={inputMode === 'url' ? 'save-article-url' : inputMode === 'text' ? 'save-article-text' : 'save-article-pdf'}>
                 {inputMode === 'url' ? 'Save an article link' : inputMode === 'text' ? 'Save copied text' : 'Upload a PDF document'}
             </label>
@@ -469,10 +574,61 @@ const AddArticleForm: React.FC<AddArticleFormProps> = ({ onArticleAdded }) => {
                     onTokenChange={setTurnstileToken}
                 />
             </form>
-            {inputMode === 'url' && <div className="extension-promo" id="save-article-help">
+            {failedExtraction && (
+                <div className="extraction-fallback-banner" role="status">
+                    <div className="extraction-fallback-header">
+                        <div className="extraction-fallback-title">
+                            <FontAwesomeIcon icon={faTriangleExclamation} />
+                            <strong>Saved link only — couldn&apos;t extract full text</strong>
+                        </div>
+                        <button
+                            type="button"
+                            className="extraction-fallback-dismiss"
+                            onClick={() => setFailedExtraction(null)}
+                            aria-label="Dismiss fallback options"
+                        >
+                            <FontAwesomeIcon icon={faXmark} />
+                        </button>
+                    </div>
+                    <p className="extraction-fallback-copy">
+                        {failedExtraction.message || 'This page may require JavaScript, a login, or block automated readers.'}{' '}
+                        Add the text or a PDF copy to unlock Clean Reader, highlights, and summaries:
+                    </p>
+                    <div className="extraction-fallback-actions">
+                        <button
+                            type="button"
+                            className="fallback-action-btn primary"
+                            onClick={() => startFallbackFromFailure('text')}
+                        >
+                            <FontAwesomeIcon icon={faClipboard} />
+                            <span>Paste article text</span>
+                        </button>
+                        <button
+                            type="button"
+                            className="fallback-action-btn"
+                            onClick={() => startFallbackFromFailure('pdf')}
+                        >
+                            <FontAwesomeIcon icon={faFilePdf} />
+                            <span>Upload PDF</span>
+                        </button>
+                        {failedExtraction.url && (
+                            <a
+                                href={failedExtraction.url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="fallback-action-btn subtle"
+                            >
+                                <FontAwesomeIcon icon={faArrowUpRightFromSquare} />
+                                <span>Open original</span>
+                            </a>
+                        )}
+                    </div>
+                </div>
+            )}
+            {inputMode === 'url' && !failedExtraction && <div className="extension-promo" id="save-article-help">
                 <FontAwesomeIcon icon={faPuzzlePiece} />
                 <span>
-                    You can also save as you browse with the <strong>LaterLeaf browser extension.</strong>
+                    Trouble with a paywalled or JS-heavy page? Use <strong>Copied text</strong> or <strong>PDF</strong>, or the <strong>LaterLeaf browser extension</strong> on desktop.
                 </span>
             </div>}
         </div>

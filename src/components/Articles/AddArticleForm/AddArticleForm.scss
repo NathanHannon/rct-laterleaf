@@ -324,11 +324,164 @@
         }
     }
 
+    &.is-embedded {
+        margin-bottom: 0;
+        padding: 0;
+        border: 0;
+        background: transparent;
+    }
+
+    .upgrade-context-pill {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: .6rem;
+        margin-bottom: .75rem;
+        padding: .45rem .7rem;
+        border: 1px solid color-mix(in srgb, var(--primary-color) 35%, var(--card-border));
+        border-radius: 5px;
+        background: color-mix(in srgb, var(--primary-color) 8%, transparent);
+        color: var(--text-color);
+        font-size: .8rem;
+
+        strong {
+            font-weight: 600;
+        }
+
+        .upgrade-context-clear {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 24px;
+            height: 24px;
+            border: 0;
+            border-radius: 4px;
+            background: transparent;
+            color: var(--text-color-secondary);
+            cursor: pointer;
+
+            &:hover {
+                color: var(--text-color);
+                background: color-mix(in srgb, var(--text-color) 8%, transparent);
+            }
+        }
+    }
+
+    .extraction-fallback-banner {
+        margin-top: .9rem;
+        padding: .9rem 1rem;
+        border: 1px solid color-mix(in srgb, #f59e0b 45%, var(--card-border));
+        border-radius: 6px;
+        background: color-mix(in srgb, #f59e0b 7%, var(--card-bg));
+
+        .extraction-fallback-header {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: .5rem;
+            margin-bottom: .35rem;
+        }
+
+        .extraction-fallback-title {
+            display: inline-flex;
+            align-items: center;
+            gap: .45rem;
+            color: var(--text-color);
+            font-size: .86rem;
+
+            svg {
+                color: #d97706;
+                flex-shrink: 0;
+            }
+        }
+
+        .extraction-fallback-dismiss {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 28px;
+            height: 28px;
+            border: 0;
+            border-radius: 4px;
+            background: transparent;
+            color: var(--text-color-secondary);
+            cursor: pointer;
+            flex-shrink: 0;
+
+            &:hover {
+                color: var(--text-color);
+                background: color-mix(in srgb, var(--text-color) 8%, transparent);
+            }
+        }
+
+        .extraction-fallback-copy {
+            margin: 0 0 .75rem;
+            color: var(--text-color-secondary);
+            font-size: .82rem;
+            line-height: 1.55;
+        }
+
+        .extraction-fallback-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: .5rem;
+        }
+
+        .fallback-action-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: .4rem;
+            min-height: 38px;
+            padding: .45rem .8rem;
+            border: 1px solid var(--card-border);
+            border-radius: 4px;
+            background: var(--card-bg);
+            color: var(--text-color);
+            font-size: .8rem;
+            font-weight: 600;
+            text-decoration: none;
+            cursor: pointer;
+            transition: border-color .15s ease, background-color .15s ease;
+
+            &:hover {
+                border-color: var(--primary-color);
+            }
+
+            &.primary {
+                background: var(--primary-color);
+                border-color: var(--primary-color);
+                color: #fff;
+
+                &:hover {
+                    background: var(--primary-color-hover, var(--primary-color));
+                }
+            }
+
+            &.subtle {
+                background: transparent;
+                color: var(--text-color-secondary);
+
+                &:hover {
+                    color: var(--text-color);
+                }
+            }
+        }
+    }
+
     @media (max-width: 480px) {
         padding: .9rem;
 
+        &.is-embedded {
+            padding: 0;
+        }
+
         .save-link-button {
             padding-inline: .7rem;
+        }
+
+        .extraction-fallback-banner .fallback-action-btn {
+            flex: 1 1 auto;
         }
     }
 }

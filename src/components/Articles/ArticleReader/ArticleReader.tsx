@@ -13,9 +13,10 @@ import RelatedArticles from '../RelatedArticles/RelatedArticles';
 import TagsManager from '../../TagsManager/TagsManager';
 import ArticleChat from '../ArticleChat/ArticleChat';
 import SelectionToolbar from '../SelectionToolbar/SelectionToolbar';
+import AddContentFallbackModal from '../AddContentFallbackModal/AddContentFallbackModal';
 import './ArticleReader.scss';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faBookmark as faBookmarkSolid, faHeart as faHeartSolid, faArchive, faTrash, faRotateRight, faFolderPlus, faEllipsisV, faClock, faStarHalfStroke, faPodcast, faHeadphones, faLanguage, faCheck, faCloudArrowDown, faCloud, faComments, faCopy, faWifi } from '@fortawesome/free-solid-svg-icons';
+import { faBookmark as faBookmarkSolid, faHeart as faHeartSolid, faArchive, faTrash, faRotateRight, faFolderPlus, faEllipsisV, faClock, faStarHalfStroke, faPodcast, faHeadphones, faLanguage, faCheck, faCloudArrowDown, faCloud, faComments, faCopy, faWifi, faClipboard, faFilePdf } from '@fortawesome/free-solid-svg-icons';
 import { faBookmark as faBookmarkRegular, faHeart as faHeartRegular } from '@fortawesome/free-regular-svg-icons';
 import BookmarkLeafIcon from '../../Common/LaterLeafLogo/BookmarkLeafIcon';
 import { getReadingProgress, saveReadingProgress } from '../../../utils/readingProgress';
@@ -93,6 +94,7 @@ const ArticleReader = () => {
     const [showAudioPlayer, setShowAudioPlayer] = useState(false);
     const [isChatMode, setIsChatMode] = useState(false);
     const [showCollectionSelector, setShowCollectionSelector] = useState(false);
+    const [fallbackModalMode, setFallbackModalMode] = useState<'text' | 'pdf' | null>(null);
     const [showDropdown, setShowDropdown] = useState(false);
     const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
     const [showDeleteSummaryConfirm, setShowDeleteSummaryConfirm] = useState(false);
@@ -921,6 +923,32 @@ const ArticleReader = () => {
             {!article.isPastedText && article.url && <div className="article-source">
                 <p>This content is republished from <a href={article.url} target="_blank" rel="noopener noreferrer">the original source</a> for personal use. All rights belong to the original author and publisher.</p>
             </div>}
+            {article.hasContent === false && article.userArticleId && (
+                <div className="reader-content-fallback">
+                    <div className="reader-content-fallback__text">
+                        <strong>Full text couldn&apos;t be extracted automatically.</strong>
+                        <span>Paste the article text or upload a PDF copy to unlock Clean Reader, highlights, and summaries.</span>
+                    </div>
+                    <div className="reader-content-fallback__actions">
+                        <button
+                            type="button"
+                            className="reader-content-fallback__btn primary"
+                            onClick={() => setFallbackModalMode('text')}
+                        >
+                            <FontAwesomeIcon icon={faClipboard} />
+                            <span>Paste article text</span>
+                        </button>
+                        <button
+                            type="button"
+                            className="reader-content-fallback__btn"
+                            onClick={() => setFallbackModalMode('pdf')}
+                        >
+                            <FontAwesomeIcon icon={faFilePdf} />
+                            <span>Upload PDF</span>
+                        </button>
+                    </div>
+                </div>
+            )}
             <hr />
             <div
                 ref={contentRef}
@@ -943,6 +971,23 @@ const ArticleReader = () => {
                 onClose={() => setShowCollectionSelector(false)}
                 articleId={article.id ?? ''}
             />}
+
+            {article.userArticleId && fallbackModalMode && (
+                <AddContentFallbackModal
+                    isOpen={Boolean(fallbackModalMode)}
+                    onClose={() => setFallbackModalMode(null)}
+                    userArticleId={article.userArticleId}
+                    articleUrl={article.url}
+                    articleTitle={article.title}
+                    initialMode={fallbackModalMode}
+                    onUpgraded={(saved) => {
+                        void queryClient.invalidateQueries({ queryKey: ['articles'] });
+                        if (saved.id) {
+                            navigate(`/article/${saved.id}`, { replace: true });
+                        }
+                    }}
+                />
+            )}
 
             <ConfirmationDialog
                 isOpen={showDeleteConfirm}

@@ -44,6 +44,7 @@ const BillingReturnPage = lazy(() => import('./components/Pages/BillingReturnPag
 const Settings = lazy(() => import('./components/Pages/Settings/Settings'));
 const AdminPage = lazy(() => import('./components/Admin/AdminPage/AdminPage'));
 const ResearchPage = lazy(() => import('./components/Pages/ResearchPage/ResearchPage'));
+const ShareTargetPage = lazy(() => import('./components/Pages/ShareTargetPage/ShareTargetPage'));
 
 function App() {
   const { theme } = useTheme();
@@ -100,6 +101,7 @@ function App() {
                                       <Route path="/research" element={<ResearchPage />} />
                                       <Route path="/feeds" element={<FeedsPage />} />
                                       <Route path="/import" element={<ImportPage />} />
+                                      <Route path="/share" element={<ShareTargetPage />} />
                                       <Route path="/dev/import" element={<BulkImporter />} />
                                       <Route path="/dev/ai" element={<AIPlayground />} />
                                       <Route path="/billing/return" element={<BillingReturnPage />} />
