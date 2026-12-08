@@ -122,8 +122,8 @@ const Settings = () => {
             }
             setBackfillQueued(true);
             showSuccess(
-                'Indexing Started',
-                'Your previously saved items are being indexed for semantic search in the background.',
+                'Concept Search Indexing Started',
+                'Your previously saved items are being added to Concept Search in the background.',
             );
         } catch (err) {
             showError('Indexing Failed', (err as Error).message || 'Could not queue indexing.');
@@ -427,8 +427,8 @@ const Settings = () => {
                                     >
                                         <div style={{ fontSize: '0.88rem', color: 'var(--text-color-secondary)' }}>
                                             {backfillQueued
-                                                ? `Indexing ${unindexedCount} item${unindexedCount === 1 ? '' : 's'} in the background for semantic search.`
-                                                : `You have ${unindexedCount} item${unindexedCount === 1 ? '' : 's'} saved while AI was off (or excluded from indexing).`}
+                                                ? `Adding ${unindexedCount} item${unindexedCount === 1 ? '' : 's'} to Concept Search in the background.`
+                                                : `You have ${unindexedCount} item${unindexedCount === 1 ? '' : 's'} saved while AI was off. Add them to Concept Search to find them by topic or meaning (exact keyword search already works).`}
                                         </div>
                                         {!backfillQueued && (
                                             <button
@@ -450,7 +450,7 @@ const Settings = () => {
                                                 }}
                                             >
                                                 <FontAwesomeIcon icon={isBackfillingAi ? faSpinner : faWandMagicSparkles} spin={isBackfillingAi} />
-                                                {isBackfillingAi ? 'Starting...' : 'Index for AI Search'}
+                                                {isBackfillingAi ? 'Starting...' : 'Add to Concept Search'}
                                             </button>
                                         )}
                                     </div>

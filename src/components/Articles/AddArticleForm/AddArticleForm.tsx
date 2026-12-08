@@ -3,7 +3,7 @@ import React, { useMemo, useRef, useState } from 'react';
 import { useAuth } from "@clerk/react";
 import { useMutation } from '@tanstack/react-query';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faPlus, faSpinner, faPuzzlePiece, faClipboard, faXmark, faFilePdf, faCloudArrowUp, faTriangleExclamation, faArrowUpRightFromSquare } from '@fortawesome/free-solid-svg-icons';
+import { faPlus, faSpinner, faPuzzlePiece, faClipboard, faXmark, faFilePdf, faCloudArrowUp, faTriangleExclamation, faArrowUpRightFromSquare, faCircleInfo } from '@fortawesome/free-solid-svg-icons';
 import { useToastContext } from '../../../context/toastContextUtils';
 import { useApiErrorHandler } from '../../../hooks/useApiErrorHandler';
 import { useUserStatus } from '../../../hooks/useUserStatus';
@@ -462,26 +462,29 @@ const AddArticleForm: React.FC<AddArticleFormProps> = ({
                         <div className="pasted-text-footer">
                             <div className="pasted-meta">
                                 {aiEnabled ? (
-                                    <label
-                                        style={{
-                                            display: 'inline-flex',
-                                            alignItems: 'center',
-                                            gap: '6px',
-                                            cursor: 'pointer',
-                                            fontSize: '0.82rem',
-                                        }}
-                                        title="Processed via paid API, never used to train models"
-                                    >
-                                        <input
-                                            type="checkbox"
-                                            checked={indexForAi}
-                                            onChange={(e) => setIndexForAi(e.target.checked)}
-                                            disabled={isImporting}
-                                        />
-                                        <span>Index for AI search (never used for training)</span>
-                                    </label>
+                                    <span className="ai-index-opt">
+                                        <label>
+                                            <input
+                                                type="checkbox"
+                                                checked={indexForAi}
+                                                onChange={(e) => setIndexForAi(e.target.checked)}
+                                                disabled={isImporting}
+                                            />
+                                            <span>Include in Concept Search</span>
+                                        </label>
+                                        <span
+                                            className="ai-info-tooltip"
+                                            tabIndex={0}
+                                            aria-label="About Concept Search indexing"
+                                        >
+                                            <FontAwesomeIcon icon={faCircleInfo} />
+                                            <span className="ai-info-tooltip__bubble" role="tooltip">
+                                                Lets you find this document by meaning or topic, not just exact words. Processed via paid API and never used to train models. Uncheck to keep it out of cloud AI — exact keyword search still works.
+                                            </span>
+                                        </span>
+                                    </span>
                                 ) : (
-                                    <span>Extracted into Clean Reader · AI indexing is off</span>
+                                    <span>Extracted into Clean Reader · Cloud AI is off</span>
                                 )}
                             </div>
                             <div className="pasted-actions">
@@ -555,27 +558,29 @@ const AddArticleForm: React.FC<AddArticleFormProps> = ({
                                     </span>
                                 )}
                                 {aiEnabled ? (
-                                    <label
-                                        style={{
-                                            display: 'inline-flex',
-                                            alignItems: 'center',
-                                            gap: '6px',
-                                            cursor: 'pointer',
-                                            fontSize: '0.82rem',
-                                            marginLeft: '8px',
-                                        }}
-                                        title="Processed via paid API, never used to train models"
-                                    >
-                                        <input
-                                            type="checkbox"
-                                            checked={indexForAi}
-                                            onChange={(e) => setIndexForAi(e.target.checked)}
-                                            disabled={isImporting}
-                                        />
-                                        <span>Index for AI search</span>
-                                    </label>
+                                    <span className="ai-index-opt" style={{ marginLeft: '8px' }}>
+                                        <label>
+                                            <input
+                                                type="checkbox"
+                                                checked={indexForAi}
+                                                onChange={(e) => setIndexForAi(e.target.checked)}
+                                                disabled={isImporting}
+                                            />
+                                            <span>Include in Concept Search</span>
+                                        </label>
+                                        <span
+                                            className="ai-info-tooltip"
+                                            tabIndex={0}
+                                            aria-label="About Concept Search indexing"
+                                        >
+                                            <FontAwesomeIcon icon={faCircleInfo} />
+                                            <span className="ai-info-tooltip__bubble" role="tooltip">
+                                                Lets you find this note by meaning or topic, not just exact words. Processed via paid API and never used to train models. Uncheck to keep it out of cloud AI — exact keyword search still works.
+                                            </span>
+                                        </span>
+                                    </span>
                                 ) : (
-                                    <span style={{ marginLeft: '8px', opacity: 0.8 }}>AI indexing is off</span>
+                                    <span style={{ marginLeft: '8px', opacity: 0.8 }}>Cloud AI is off</span>
                                 )}
                             </div>
                             <div className="pasted-actions">
