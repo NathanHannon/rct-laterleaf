@@ -1,6 +1,6 @@
 import { apiUrl } from '../../../constants/api';
 import { useState, useRef } from 'react';
-import { useAuth } from "@clerk/react";
+import { useAuth } from '../../../auth';
 import { useMutation } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'motion/react';

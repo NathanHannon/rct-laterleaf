@@ -1,6 +1,6 @@
 import { apiUrl } from '../../../constants/api';
 import { useState } from 'react';
-import { useAuth } from '@clerk/react';
+import { useAuth } from '../../../auth';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faCheck, faClipboard, faFlask, faPlay, faTriangleExclamation } from '@fortawesome/free-solid-svg-icons';
 import { motion } from 'framer-motion';

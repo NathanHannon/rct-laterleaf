@@ -1,6 +1,6 @@
 import { apiUrl } from '../constants/api';
 import { useEffect, useState } from 'react';
-import { useAuth } from '@clerk/react';
+import { useAuth } from '../auth';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { Article } from '../interfaces/article';
 import { getOfflineArticle, isArticleOffline, removeOfflineArticle, saveOfflineArticle } from '../services/offlineStorageService';

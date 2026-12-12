@@ -1,6 +1,6 @@
 import { forwardRef, useState } from 'react';
 import { NavLink, Link } from 'react-router-dom';
-import { Show } from "@clerk/react";
+import { SignedIn } from '../../../auth';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faInbox, faBookmark, faArchive, faFolderOpen, faFileExport, faCompass, faRss, faTimes, faCog, faQuestionCircle, faAtom, faChevronLeft, faChevronRight } from '@fortawesome/free-solid-svg-icons';
 import { hasProAccess } from '../../../utils/tierUtils';
@@ -118,14 +118,14 @@ const Sidebar = forwardRef<HTMLDivElement, SidebarProps>(({ isOpen, onClose, isC
                     </nav>
 
                     {/* Pro Upgrade Section */}
-                    <Show when="signed-in">
+                    <SignedIn>
                         {/* Use a loading check to avoid showing the button prematurely */}
                         {!isLoading && !userHasProAccess && (
                             <div className="sidebar__upgrade">
                                 <UpgradeButton />
                             </div>
                         )}
-                    </Show>
+                    </SignedIn>
                 </div>
 
                 {onToggleCollapse && (

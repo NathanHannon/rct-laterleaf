@@ -4,9 +4,9 @@ import Header from './components/Navigation/Header/Header';
 import Footer from './components/Footer/Footer';
 import ArticleList from './components/Articles/ArticleList/ArticleList';
 import OfflineLibrary from './components/Articles/OfflineLibrary/OfflineLibrary';
-import { Show, useAuth } from "@clerk/react";
+import { SignedIn, SignedOut, useAuth } from './auth';
 import { useOnlineStatus } from './hooks/useOnlineStatus';
-import { BrowserRouter, Routes, Route } from 'react-router-dom';
+import { Routes, Route } from 'react-router-dom';
 import { SearchProvider } from './providers/searchProvider';
 import { CollectionAnimationProvider } from './context/collectionAnimationContext';
 import { ToastProvider } from './context/toastContext';
@@ -41,6 +41,7 @@ const BulkImporter = lazy(() => import('./components/Developer/BulkImporter/Bulk
 const AIPlayground = lazy(() => import('./components/Developer/AIPlayground/AIPlayground'));
 const PricingPage = lazy(() => import('./components/Pages/PricingPage/PricingPage'));
 const BillingReturnPage = lazy(() => import('./components/Pages/BillingReturnPage/BillingReturnPage'));
+const ExtensionAuthPage = lazy(() => import('./components/Pages/ExtensionAuthPage/ExtensionAuthPage'));
 const Settings = lazy(() => import('./components/Pages/Settings/Settings'));
 const AdminPage = lazy(() => import('./components/Admin/AdminPage/AdminPage'));
 const ResearchPage = lazy(() => import('./components/Pages/ResearchPage/ResearchPage'));
@@ -48,28 +49,27 @@ const ShareTargetPage = lazy(() => import('./components/Pages/ShareTargetPage/Sh
 
 function App() {
   const { theme } = useTheme();
-  const { isLoaded: isClerkLoaded } = useAuth();
+  const { isLoaded: isAuthLoaded } = useAuth();
   const isOffline = !useOnlineStatus();
 
-  const showOfflineFallback = isOffline && !isClerkLoaded;
+  const showOfflineFallback = isOffline && !isAuthLoaded;
   return (
     <ToastProvider>
       <AudioProvider>
         <CollectionAnimationProvider>
           <SearchProvider>
-            <BrowserRouter>
-              <AnalyticsProvider>
-                <CommandProvider>
-                  <GlobalAudioPlayer />
-                  <GlobalCommands />
-                  <CommandPalette />
-                  <KeyboardShortcuts />
-                  <div className={`app ${theme}`}>
-                    <div className="layout-container">
-                      <Header />
-                      <main className="main-content">
-                        <div className="content-container">
-                          <Suspense fallback={<LoadingSpinner size="medium" label="Loading..." />}>
+            <AnalyticsProvider>
+              <CommandProvider>
+                <GlobalAudioPlayer />
+                <GlobalCommands />
+                <CommandPalette />
+                <KeyboardShortcuts />
+                <div className={`app ${theme}`}>
+                  <div className="layout-container">
+                    <Header />
+                    <main className="main-content">
+                      <div className="content-container">
+                        <Suspense fallback={<LoadingSpinner size="medium" label="Loading..." />}>
                           <Routes>
                             <Route path="/about" element={<AboutPage />} />
                             <Route path="/contact" element={<ContactPage />} />
@@ -78,6 +78,8 @@ function App() {
                             <Route path="/faq" element={<FAQPage />} />
                             <Route path="/pricing" element={<PricingPage />} />
                             <Route path="/report-abuse" element={<ReportAbusePage />} />
+                            <Route path="/extension-auth" element={<ExtensionAuthPage />} />
+                            <Route path="/extension-auth/complete" element={<ExtensionAuthPage />} />
                             <Route path="*" element={
                               showOfflineFallback ? (
                                 <Routes>
@@ -86,7 +88,7 @@ function App() {
                                 </Routes>
                               ) : (
                                 <>
-                                  <Show when="signed-in">
+                                  <SignedIn>
                                     <Routes>
                                       <Route path="/" element={isOffline ? <OfflineLibrary /> : <ArticleList />} />
                                       <Route path="/articles" element={isOffline ? <OfflineLibrary /> : <ArticleList />} />
@@ -109,23 +111,22 @@ function App() {
                                       <Route path="/admin" element={<AdminPage />} />
                                       <Route path="/hero-page" element={<HeroPage />} />
                                     </Routes>
-                                  </Show>
-                                  <Show when="signed-out">
+                                  </SignedIn>
+                                  <SignedOut>
                                     <HeroPage />
-                                  </Show>
+                                  </SignedOut>
                                 </>
                               )
                             } />
                           </Routes>
-                          </Suspense>
-                        </div>
-                      </main>
-                      <Footer />
-                    </div>
+                        </Suspense>
+                      </div>
+                    </main>
+                    <Footer />
                   </div>
-                </CommandProvider>
-              </AnalyticsProvider>
-            </BrowserRouter>
+                </div>
+              </CommandProvider>
+            </AnalyticsProvider>
           </SearchProvider>
         </CollectionAnimationProvider>
       </AudioProvider>

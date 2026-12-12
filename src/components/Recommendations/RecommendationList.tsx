@@ -1,6 +1,6 @@
 import { apiUrl } from '../../constants/api';
 import React, { useRef } from 'react';
-import { useAuth } from "@clerk/react";
+import { useAuth } from '../../auth';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import ArticleCard from '../Articles/ArticleCard/ArticleCard';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';

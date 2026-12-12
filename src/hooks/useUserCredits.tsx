@@ -1,5 +1,5 @@
 import { apiUrl } from '../constants/api';
-import { useAuth } from "@clerk/react";
+import { useAuth } from '../auth';
 import { useQuery } from '@tanstack/react-query';
 
 interface UserCredits {

@@ -1,6 +1,7 @@
 import { apiUrl } from '../../../constants/api';
 import { useState, useEffect } from 'react';
-import { useAuth, useClerk } from "@clerk/react";
+import { useAuth } from '../../../auth';
+import { getRevenueCatManagementUrl } from '../../../lib/revenuecat';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'motion/react';
 import { useUserCredits } from '../../../hooks/useUserCredits';
@@ -8,15 +9,16 @@ import { useUserStatus } from '../../../hooks/useUserStatus';
 import { useReadingPreferences } from '../../../hooks/useReadingPreferences';
 import { useTheme } from '../../../hooks/useTheme';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faCopy, faPodcast, faGem, faCoins, faCheckCircle, faTimesCircle, faUserShield, faWaveSquare, faBook, faCheck, faSwatchbook, faSun, faMoon, faDesktop, faPalette, faKeyboard, faEnvelope, faWandMagicSparkles, faSpinner, faPlug, faTrash } from '@fortawesome/free-solid-svg-icons';
+import { faCopy, faPodcast, faGem, faCoins, faCheckCircle, faTimesCircle, faUserShield, faWaveSquare, faBook, faCheck, faSwatchbook, faSun, faMoon, faDesktop, faPalette, faKeyboard, faEnvelope, faWandMagicSparkles, faSpinner, faPlug, faTrash, faSignOutAlt, faExternalLinkAlt } from '@fortawesome/free-solid-svg-icons';
 import { useToast } from '../../../context/toastContext';
 import { OfflineModelSettings } from './OfflineModelSettings';
 import './Settings.scss';
 
 const Settings = () => {
-    const { getToken } = useAuth();
-    const { openUserProfile } = useClerk();
+    const { getToken, user, userId, signOut } = useAuth();
     const navigate = useNavigate();
+    const [portalBusy, setPortalBusy] = useState(false);
+    const [extensionRevokeBusy, setExtensionRevokeBusy] = useState(false);
     const { credits, fetchCredits, loading } = useUserCredits();
     const { isPro, aiEnabled, setAiEnabled } = useUserStatus();
     const { appearance, setAppearance, theme, setTheme, activeAppearance } = useTheme();
@@ -697,11 +699,97 @@ const Settings = () => {
                         <div className="account-column">
                             <div className="settings-section account-section">
                                 <h2>Account Management</h2>
-                                <p className="section-desc">Manage your profile, security, and billing.</p>
-                                <button className="manage-account-button" onClick={() => openUserProfile()}>
-                                    <FontAwesomeIcon icon={faUserShield} />
-                                    <span>Manage Account</span>
-                                </button>
+                                <p className="section-desc">
+                                    Signed in via WorkOS{user?.email ? ` as ${user.email}` : ''}.
+                                </p>
+                                <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', marginTop: '12px' }}>
+                                    {isPro ? (
+                                        <button
+                                            type="button"
+                                            className="manage-account-button"
+                                            disabled={portalBusy}
+                                            onClick={async () => {
+                                                setPortalBusy(true);
+                                                try {
+                                                    if (userId) {
+                                                        const sdkUrl = await getRevenueCatManagementUrl(userId);
+                                                        if (sdkUrl) {
+                                                            window.open(sdkUrl, '_blank', 'noopener,noreferrer');
+                                                            return;
+                                                        }
+                                                    }
+                                                    const token = await getToken();
+                                                    const response = await fetch(apiUrl('/portal'), {
+                                                        headers: { Authorization: `Bearer ${token}` },
+                                                    });
+                                                    if (!response.ok) {
+                                                        throw new Error('Could not open billing portal.');
+                                                    }
+                                                    const data = (await response.json()) as { url?: string };
+                                                    if (data?.url) {
+                                                        window.open(data.url, '_blank', 'noopener,noreferrer');
+                                                    }
+                                                } catch (err) {
+                                                    showError('Billing Portal', (err as Error)?.message || 'Unable to open billing portal.');
+                                                } finally {
+                                                    setPortalBusy(false);
+                                                }
+                                            }}
+                                        >
+                                            <FontAwesomeIcon icon={portalBusy ? faSpinner : faExternalLinkAlt} spin={portalBusy} />
+                                            <span>Manage Subscription</span>
+                                        </button>
+                                    ) : (
+                                        <button
+                                            type="button"
+                                            className="manage-account-button"
+                                            onClick={() => navigate('/pricing')}
+                                        >
+                                            <FontAwesomeIcon icon={faGem} />
+                                            <span>Upgrade to Pro</span>
+                                        </button>
+                                    )}
+
+                                    <button
+                                        type="button"
+                                        className="manage-account-button"
+                                        disabled={extensionRevokeBusy}
+                                        onClick={async () => {
+                                            setExtensionRevokeBusy(true);
+                                            try {
+                                                const token = await getToken();
+                                                const response = await fetch(apiUrl('/auth/extension/revoke'), {
+                                                    method: 'POST',
+                                                    headers: {
+                                                        Authorization: `Bearer ${token}`,
+                                                        'Content-Type': 'application/json',
+                                                    },
+                                                    body: JSON.stringify({ revokeAll: true }),
+                                                });
+                                                if (!response.ok) {
+                                                    throw new Error('Could not sign out browser extensions.');
+                                                }
+                                                showSuccess('Extensions Signed Out', 'All browser extension sessions have been revoked.');
+                                            } catch (err) {
+                                                showError('Revoke Failed', (err as Error)?.message || 'Could not revoke extension sessions.');
+                                            } finally {
+                                                setExtensionRevokeBusy(false);
+                                            }
+                                        }}
+                                    >
+                                        <FontAwesomeIcon icon={extensionRevokeBusy ? faSpinner : faUserShield} spin={extensionRevokeBusy} />
+                                        <span>Sign Out Browser Extensions</span>
+                                    </button>
+
+                                    <button
+                                        type="button"
+                                        className="manage-account-button"
+                                        onClick={() => signOut({ returnTo: window.location.origin })}
+                                    >
+                                        <FontAwesomeIcon icon={faSignOutAlt} />
+                                        <span>Sign Out</span>
+                                    </button>
+                                </div>
                             </div>
 
                             <div className="settings-section shortcuts-section">

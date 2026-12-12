@@ -3,7 +3,7 @@ import { useState, useEffect, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faGrip, faList, faShuffle, faClock, faLayerGroup } from '@fortawesome/free-solid-svg-icons';
-import { useAuth } from '@clerk/react';
+import { useAuth } from '../../../auth';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSearch } from '../../../hooks/searchHook';
 import { useDebounce } from '../../../hooks/useDebounce';

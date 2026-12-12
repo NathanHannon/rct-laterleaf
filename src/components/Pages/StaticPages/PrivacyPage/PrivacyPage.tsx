@@ -22,15 +22,15 @@ const PrivacyPage: React.FC = () => {
 
                 <h3>Account &amp; Library Information</h3>
                 <ul>
-                    <li><strong>Account Information:</strong> Email address, name, and authentication identifiers managed via Clerk.</li>
+                    <li><strong>Account Information:</strong> Email address, name, and authentication identifiers managed via WorkOS AuthKit.</li>
                     <li><strong>Saved Content:</strong> Web articles, RSS feeds, pasted text, uploaded PDFs, highlights, margin notes, tags, collections, and AI-generated summaries, translations, chat messages, or audio overviews you choose to create.</li>
                     <li><strong>Preferences:</strong> Appearance, reading theme, typography, and reading progress.</li>
                 </ul>
 
                 <h3>Automatically Collected Information</h3>
                 <ul>
-                    <li><strong>Technical &amp; Security Data:</strong> IP address, browser type, device type, and bot-protection signals (via Cloudflare Turnstile and Clerk) used for security and rate limiting.</li>
-                    <li><strong>Essential Cookies:</strong> Authentication cookies strictly necessary for login and session management (via Clerk).</li>
+                    <li><strong>Technical &amp; Security Data:</strong> IP address, browser type, device type, and bot-protection signals (via Cloudflare Turnstile and WorkOS) used for security and rate limiting.</li>
+                    <li><strong>Essential Cookies:</strong> Authentication cookies strictly necessary for login and session management (via WorkOS AuthKit).</li>
                     <li><strong>Cookieless Product Analytics:</strong> Basic, privacy-respecting usage analytics via PostHog configured in memory-only mode (no persistent tracking cookies or cross-site ad tracking).</li>
                 </ul>
             </section>
@@ -50,7 +50,7 @@ const PrivacyPage: React.FC = () => {
                 <h2>3. Service Providers &amp; AI Processing</h2>
                 <p>We do not sell, trade, or rent your personal information. We rely on the following trusted infrastructure and service providers to operate LaterLeaf:</p>
                 <ul>
-                    <li><strong>Clerk:</strong> Authentication, account management, and web subscription billing.</li>
+                    <li><strong>WorkOS (AuthKit):</strong> Authentication, login sessions, and identity management.</li>
                     <li><strong>RevenueCat:</strong> Subscription entitlement synchronization (including mobile subscriptions where applicable).</li>
                     <li><strong>DigitalOcean:</strong> Application hosting and managed PostgreSQL database storage.</li>
                     <li><strong>Cloudflare:</strong> DNS, R2 object storage (for generated audio and uploaded PDFs), and Turnstile bot protection.</li>

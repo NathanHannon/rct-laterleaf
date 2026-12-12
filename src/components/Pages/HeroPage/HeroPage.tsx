@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { SignUpButton } from '@clerk/react';
+import { useAuth } from '../../../auth';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faArrowRight, faBookmark, faCheck, faSearch } from '@fortawesome/free-solid-svg-icons';
 import './HeroPage.scss';
@@ -12,6 +12,7 @@ const steps = [
 
 export default function HeroPage() {
     const [step, setStep] = useState(0);
+    const { signUp } = useAuth();
     return (
         <div className="hero-page">
             <section className="reading-hero" aria-labelledby="hero-title">
@@ -19,7 +20,7 @@ export default function HeroPage() {
                     <p className="hero-eyebrow"><span aria-hidden="true">✳</span> A home for your next good read</p>
                     <h1 id="hero-title">Make time for what <em>caught your eye.</em></h1>
                     <p className="hero-intro">Save the articles you want to come back to. Read without the clutter, get the key points, and find that idea when you need it.</p>
-                    <SignUpButton mode="modal"><button className="reading-cta">Start your library <FontAwesomeIcon icon={faArrowRight} /></button></SignUpButton>
+                    <button type="button" className="reading-cta" onClick={() => void signUp()}>Start your library <FontAwesomeIcon icon={faArrowRight} /></button>
                     <p className="hero-footnote">Free to start. No credit card required.</p>
                     <a className="hero-tour-link" href="#how-it-works">Take a look inside <span aria-hidden="true">↘</span></a>
                 </div>
@@ -65,7 +66,7 @@ export default function HeroPage() {
                 <div><span className="detail-number">02 / YOUR COLLECTION</span><h3>Keep a thread of thought.</h3><p>Group related reads in collections and mark favorites you want to revisit.</p></div>
                 <div><span className="detail-number">03 / A LITTLE HELP</span><h3>Go further with Pro.</h3><p>Explore semantic search, article conversations, and audio overviews when you want more.</p></div>
             </section>
-            <section className="reading-invitation"><p className="hero-eyebrow">Your next good read is waiting</p><h2>Start with one article.</h2><SignUpButton mode="modal"><button className="reading-cta">Create your free library <FontAwesomeIcon icon={faArrowRight} /></button></SignUpButton><p>Save unlimited articles on the free plan.</p></section>
+            <section className="reading-invitation"><p className="hero-eyebrow">Your next good read is waiting</p><h2>Start with one article.</h2><button type="button" className="reading-cta" onClick={() => void signUp()}>Create your free library <FontAwesomeIcon icon={faArrowRight} /></button><p>Save unlimited articles on the free plan.</p></section>
         </div>
     );
 }

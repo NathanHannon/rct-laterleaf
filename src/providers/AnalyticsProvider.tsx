@@ -1,12 +1,11 @@
 import { useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
-import { useAuth, useUser } from "@clerk/react";
 import posthog from 'posthog-js';
+import { useAuth } from '../auth';
 
 export default function AnalyticsProvider({ children }: { children: React.ReactNode }) {
     const location = useLocation();
-    const { isSignedIn, userId } = useAuth();
-    const { user } = useUser();
+    const { isSignedIn, userId, user } = useAuth();
 
     // Handle page views
     useEffect(() => {
@@ -20,8 +19,8 @@ export default function AnalyticsProvider({ children }: { children: React.ReactN
         if (import.meta.env.VITE_PUBLIC_POSTHOG_KEY) {
             if (isSignedIn && userId) {
                 posthog.identify(userId, {
-                    email: user?.primaryEmailAddress?.emailAddress,
-                    name: user?.fullName,
+                    email: user?.email,
+                    name: user?.fullName ?? undefined,
                 });
             } else if (!isSignedIn) {
                 posthog.reset();

@@ -1,4 +1,4 @@
-import { useAuth } from "@clerk/react";
+import { useAuth } from '../../../auth';
 import { useQueryClient } from '@tanstack/react-query';
 import { motion } from 'motion/react';
 import { useEffect, useState } from 'react';

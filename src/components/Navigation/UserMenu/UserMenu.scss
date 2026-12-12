@@ -1,0 +1,198 @@
+.user-menu {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+}
+
+.user-menu__trigger {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    border: 1.5px solid var(--card-border);
+    background: var(--background-secondary);
+    color: var(--text-color);
+    padding: 0;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
+
+    &:hover {
+        border-color: var(--primary-color);
+    }
+
+    &:focus-visible {
+        outline: none;
+        border-color: var(--primary-color);
+        box-shadow: 0 0 0 3px rgba(var(--primary-color-rgb), 0.25);
+    }
+
+    &[aria-expanded='true'] {
+        border-color: var(--primary-color);
+        box-shadow: 0 0 0 2px rgba(var(--primary-color-rgb), 0.2);
+    }
+}
+
+.user-menu__avatar-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+.user-menu__initials {
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    color: var(--primary-color);
+    user-select: none;
+}
+
+.user-menu__panel {
+    width: 248px;
+    padding: 0.5rem;
+    border: 1px solid var(--card-border);
+    border-radius: 12px;
+    background: var(--card-bg);
+    color: var(--text-color);
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.16);
+}
+
+@supports (position-area: block-end) {
+    .user-menu__panel {
+        inset: auto;
+        margin: 0.45rem 0 0 0;
+        position-area: block-end span-inline-start;
+        position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline;
+    }
+}
+
+@supports not (position-area: block-end) {
+    .user-menu__panel {
+        position: fixed;
+        inset: auto;
+        margin: 0;
+    }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .user-menu__panel {
+        opacity: 0;
+        transition: opacity 0.12s ease, translate 0.12s ease, display 0.12s allow-discrete, overlay 0.12s allow-discrete;
+        transition-behavior: allow-discrete;
+
+        @supports selector(:popover-open) {
+            translate: 0 -0.25rem;
+        }
+    }
+
+    .user-menu__panel:is(:popover-open, .\:popover-open) {
+        opacity: 1;
+        translate: 0 0;
+
+        @starting-style {
+            opacity: 0;
+            translate: 0 -0.25rem;
+        }
+    }
+}
+
+.user-menu__header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding: 0.5rem 0.6rem;
+}
+
+.user-menu__identity {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.user-menu__name {
+    font-size: 0.88rem;
+    font-weight: 600;
+    color: var(--text-color);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.user-menu__email {
+    font-size: 0.78rem;
+    color: var(--text-color-secondary);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.user-menu__plan-badge {
+    flex-shrink: 0;
+    font-size: 0.68rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    padding: 0.2rem 0.45rem;
+    border-radius: 999px;
+    background: var(--background-tertiary);
+    color: var(--text-color-secondary);
+
+    &.is-pro {
+        background: rgba(var(--primary-color-rgb), 0.14);
+        color: var(--primary-color);
+    }
+}
+
+.user-menu__divider {
+    border: none;
+    border-top: 1px solid var(--card-border);
+    margin: 0.35rem 0;
+}
+
+.user-menu__actions {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.user-menu__item {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    width: 100%;
+    padding: 0.55rem 0.65rem;
+    border: none;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--text-color);
+    font-size: 0.86rem;
+    font-weight: 500;
+    text-decoration: none;
+    text-align: left;
+    cursor: pointer;
+    box-sizing: border-box;
+    transition: background-color 0.12s ease, color 0.12s ease;
+
+    svg {
+        width: 15px;
+        color: var(--text-color-secondary);
+    }
+
+    &:hover,
+    &:focus-visible {
+        background: var(--background-secondary);
+        outline: none;
+    }
+
+    &--danger {
+        color: var(--error-color, #dc2626);
+
+        svg {
+            color: inherit;
+        }
+    }
+}

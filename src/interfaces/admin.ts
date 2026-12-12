@@ -34,7 +34,7 @@ export interface AdminStats {
 
 export interface AdminUser {
     id: string;
-    clerkId: string;
+    authId: string;
     email?: string;
     firstName?: string;
     lastName?: string;
@@ -46,8 +46,8 @@ export interface AdminUser {
 export interface AdminAccess {
     isAdmin: boolean;
     canSelectAiProvider: boolean;
-    clerkId: string;
-    metadata?: Record<string, unknown>;
+    authId: string;
+    role?: string;
 }
 
 export type AiProvider = 'gemini' | 'openai-compatible';

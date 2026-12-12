@@ -1,6 +1,6 @@
 import { apiUrl } from '../constants/api';
 import { useState, useMemo, useEffect } from 'react';
-import { useAuth } from '@clerk/react';
+import { useAuth } from '../auth';
 import type { ThemeProviderProps, AppearancePreference, ThemeType } from '../interfaces/props/theme-props';
 import { ThemeContext } from './themeContextDef';
 export { ThemeContext } from './themeContextDef';

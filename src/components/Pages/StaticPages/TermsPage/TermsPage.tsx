@@ -45,7 +45,7 @@ const TermsPage: React.FC = () => {
             <section className="section">
                 <h2>3. Subscriptions, Billing &amp; Cancellations</h2>
                 <ul>
-                    <li><strong>LaterLeaf Pro:</strong> Paid plans unlock Pro features (such as Audio Overviews, Morning Briefings, Private Podcast RSS, Collection Synthesis, and Article Chat) and are billed on a recurring cycle through our billing provider (Clerk / Stripe or your mobile app store).</li>
+                    <li><strong>LaterLeaf Pro:</strong> Paid plans unlock Pro features (such as Audio Overviews, Morning Briefings, Private Podcast RSS, Collection Synthesis, and Article Chat) and are billed on a recurring cycle through our billing provider (RevenueCat / Stripe or your mobile app store).</li>
                     <li><strong>Auto-Renewal &amp; Cancellation:</strong> Subscriptions renew automatically until canceled. You can manage or cancel your subscription at any time from Account Management in Settings; access continues through the end of your current billing period.</li>
                     <li><strong>Refunds:</strong> Except where required by applicable law, subscription fees are non-refundable once a billing period has started. If you believe you were billed in error, email us at <a href="mailto:hello@laterleaf.com?subject=Billing%20Support">hello@laterleaf.com</a>.</li>
                 </ul>

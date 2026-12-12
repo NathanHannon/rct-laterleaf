@@ -1,6 +1,6 @@
 import { apiUrl } from '../../../constants/api';
 import React, { useState } from 'react';
-import { useAuth } from "@clerk/react";
+import { useAuth } from '../../../auth';
 import { useQuery } from '@tanstack/react-query';
 import { motion } from 'motion/react';
 import ArticleCard from '../ArticleCard/ArticleCard';

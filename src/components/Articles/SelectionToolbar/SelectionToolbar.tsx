@@ -1,6 +1,6 @@
 import { apiUrl } from '../../../constants/api';
 import { useState, useEffect, useCallback, useRef } from 'react';
-import { useAuth } from '@clerk/react';
+import { useAuth } from '../../../auth';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faHighlighter, faNoteSticky, faTrash, faWandMagicSparkles, faSpinner, faXmark } from '@fortawesome/free-solid-svg-icons';
 import { useUserStatus } from '../../../hooks/useUserStatus';

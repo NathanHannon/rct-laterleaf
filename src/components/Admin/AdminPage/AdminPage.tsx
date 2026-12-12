@@ -1,6 +1,6 @@
 import { apiUrl } from '../../../constants/api';
 import React, { useState } from 'react';
-import { useAuth } from "@clerk/react";
+import { useAuth } from '../../../auth';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { motion } from 'framer-motion';
 import LoadingSpinner from '../../Common/LoadingSpinner/LoadingSpinner';
@@ -186,7 +186,7 @@ const AdminPage: React.FC = () => {
                     <h1>Access Denied</h1>
                     <p>You don't have permission to access the admin panel.</p>
                     <div className="access-info">
-                        <p><strong>User ID:</strong> {adminAccess?.clerkId}</p>
+                        <p><strong>User ID:</strong> {adminAccess?.authId}</p>
                         <p><strong>Admin Status:</strong> {adminAccess?.isAdmin ? 'Yes' : 'No'}</p>
                     </div>
                 </div>

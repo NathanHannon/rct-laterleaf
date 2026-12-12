@@ -1,6 +1,6 @@
 import { apiUrl } from '../../../constants/api';
 import { useState, useRef } from 'react';
-import { useAuth } from '@clerk/react';
+import { useAuth } from '../../../auth';
 import { motion, AnimatePresence } from 'motion/react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {

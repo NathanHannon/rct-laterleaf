@@ -1,6 +1,6 @@
 import { apiUrl } from '../../../constants/api';
 import React, { useState } from 'react';
-import { useAuth } from "@clerk/react";
+import { useAuth } from '../../../auth';
 import './BulkImporter.scss';
 
 const BulkImporter: React.FC = () => {

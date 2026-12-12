@@ -1,7 +1,7 @@
 import { apiUrl } from '../../../constants/api';
 import { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { useAuth } from "@clerk/react";
+import { useAuth } from '../../../auth';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { motion, AnimatePresence } from 'motion/react';
 import CollectionSelector from '../../Collections/CollectionSelector/CollectionSelector';

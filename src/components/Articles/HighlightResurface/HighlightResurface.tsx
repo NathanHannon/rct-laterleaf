@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { useAuth } from '@clerk/react';
+import { useAuth } from '../../../auth';
 import { useQuery } from '@tanstack/react-query';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faQuoteLeft, faCopy, faCheck, faTimes } from '@fortawesome/free-solid-svg-icons';

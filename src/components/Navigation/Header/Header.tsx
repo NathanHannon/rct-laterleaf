@@ -1,19 +1,19 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Link, useNavigate, useLocation } from 'react-router-dom';
-import { Show, SignInButton, SignUpButton, UserButton, useAuth } from "@clerk/react";
+import { Link, useLocation } from 'react-router-dom';
+import { SignedIn, SignedOut, useAuth } from '../../../auth';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faBars, faCog, faSearch, faTimes } from '@fortawesome/free-solid-svg-icons';
+import { faBars, faSearch, faTimes } from '@fortawesome/free-solid-svg-icons';
 import ThemeSwitcher from '../../Common/ThemeSwitcher/ThemeSwitcher';
 import Sidebar from '../Sidebar/Sidebar';
+import UserMenu from '../UserMenu/UserMenu';
 import SearchModeToggle from '../../Search/SearchModeToggle/SearchModeToggle';
 import { useSearch } from '../../../hooks/searchHook';
 import './Header.scss';
 import LaterLeafLogo from '../../Common/LaterLeafLogo/LaterLeafLogo';
 
 const Header: React.FC = () => {
-    const navigate = useNavigate();
     const location = useLocation();
-    const { isSignedIn } = useAuth();
+    const { isSignedIn, signIn, signUp } = useAuth();
     const { searchTerm, setSearchTerm } = useSearch();
 
     const SEARCH_PATHS = ['/', '/articles', '/bookmarks', '/archive'];
@@ -114,7 +114,7 @@ const Header: React.FC = () => {
         <>
             <header className={`app-header ${isScrolled ? 'scrolled' : ''}`}>
                 <div className="header-left">
-                    <Show when="signed-in">
+                    <SignedIn>
                         <button
                             className="sidebar-toggle"
                             onClick={() => setIsSidebarOpen(!isSidebarOpen)}
@@ -122,7 +122,7 @@ const Header: React.FC = () => {
                         >
                             <FontAwesomeIcon icon={faBars} />
                         </button>
-                    </Show>
+                    </SignedIn>
                     <Link
                         to="/"
                         className="logo"
@@ -145,7 +145,7 @@ const Header: React.FC = () => {
                     </Link>
                 </div>
 
-                <Show when="signed-in">
+                <SignedIn>
                     {showSearch && (
                         <div className="header-center">
                             <div className="header-search">
@@ -170,35 +170,35 @@ const Header: React.FC = () => {
                             <SearchModeToggle />
                         </div>
                     )}
-                </Show>
+                </SignedIn>
 
                 <div className="header-right">
                     <ThemeSwitcher />
-                    <Show when="signed-in">
-                        <UserButton>
-                            <UserButton.MenuItems>
-                                <UserButton.Action
-                                    label="Settings"
-                                    labelIcon={<FontAwesomeIcon icon={faCog} />}
-                                    onClick={() => navigate('/settings')}
-                                />
-                            </UserButton.MenuItems>
-                        </UserButton>
-                    </Show>
-                    <Show when="signed-out">
+                    <SignedIn>
+                        <UserMenu />
+                    </SignedIn>
+                    <SignedOut>
                         <div className="auth-buttons">
-                            <SignInButton mode="modal">
-                                <button className="sign-in-button">Sign In</button>
-                            </SignInButton>
-                            <SignUpButton mode="modal">
-                                <button className="sign-up-button">Sign Up</button>
-                            </SignUpButton>
+                            <button
+                                type="button"
+                                className="sign-in-button"
+                                onClick={() => void signIn()}
+                            >
+                                Sign In
+                            </button>
+                            <button
+                                type="button"
+                                className="sign-up-button"
+                                onClick={() => void signUp()}
+                            >
+                                Sign Up
+                            </button>
                         </div>
-                    </Show>
+                    </SignedOut>
                 </div>
             </header>
             {/* Backdrop */}
-            <Show when="signed-in">
+            <SignedIn>
                 {isSidebarOpen && <div className="sidebar-backdrop" onClick={closeSidebar} />}
 
                 {/* Sidebar Component */}
@@ -209,7 +209,7 @@ const Header: React.FC = () => {
                     onToggleCollapse={toggleRailCollapse}
                     ref={sidebarRef}
                 />
-            </Show>
+            </SignedIn>
         </>
     );
 };

@@ -1,12 +1,12 @@
 import React from 'react';
-import { useUser } from "@clerk/react";
+import { useAuth } from '../../../../auth';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faGem } from '@fortawesome/free-solid-svg-icons';
 import './UpgradeButton.scss';
 import { useNavigate } from 'react-router-dom';
 
 const UpgradeButton: React.FC = () => {
-    const { isSignedIn, isLoaded } = useUser();
+    const { isSignedIn, isLoaded } = useAuth();
     const navigate = useNavigate();
 
     const handleUpgrade = () => {
@@ -16,7 +16,7 @@ const UpgradeButton: React.FC = () => {
         navigate('/pricing');
     };
 
-    // If Clerk hasn't loaded yet, show a generic disabled state.
+    // If auth hasn't loaded yet, show a generic disabled state.
     if (!isLoaded) {
         return (
             <button className="upgrade-button" disabled>
