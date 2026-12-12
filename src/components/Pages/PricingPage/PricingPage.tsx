@@ -9,6 +9,7 @@ import { useUserStatus } from '../../../hooks/useUserStatus';
 import { useToast } from '../../../context/toastContext';
 import { apiUrl } from '../../../constants/api';
 import {
+    fetchPublicRevenueCatOfferings,
     fetchRevenueCatOfferings,
     getRevenueCatManagementUrl,
     isRevenueCatConfigured,
@@ -53,7 +54,12 @@ function getPackageIntervalLabel(pkg: Package): string {
 export default function PricingScreen() {
     const { isLoaded, isSignedIn, getToken } = useAuth();
     const { user } = useUser();
-    const { internalUserId, isPro, isLoading: isStatusLoading } = useUserStatus();
+    const {
+        internalUserId,
+        isPro,
+        hasManagedSubscription,
+        isLoading: isStatusLoading,
+    } = useUserStatus();
     const { showError, showSuccess } = useToast();
     const navigate = useNavigate();
 
@@ -64,13 +70,17 @@ export default function PricingScreen() {
     const [purchasing, setPurchasing] = useState(false);
     const [openingPortal, setOpeningPortal] = useState(false);
     const [managementUrl, setManagementUrl] = useState<string | null>(null);
+    const [rcHasActiveSubscription, setRcHasActiveSubscription] = useState<boolean | null>(null);
 
     const rcConfigured = isRevenueCatConfigured();
     const userEmail = user?.primaryEmailAddress?.emailAddress ?? null;
     const userFullName = user?.fullName ?? null;
 
     useEffect(() => {
-        if (!isLoaded || !isSignedIn || !internalUserId || !rcConfigured) {
+        if (!isLoaded || !rcConfigured) {
+            return;
+        }
+        if (isSignedIn && !internalUserId) {
             return;
         }
 
@@ -80,10 +90,27 @@ export default function PricingScreen() {
 
         const loadOfferings = async () => {
             try {
-                const { offerings, customerInfo } = await fetchRevenueCatOfferings(internalUserId, {
-                    email: userEmail,
-                    displayName: userFullName,
-                });
+                let offerings;
+                if (isSignedIn && internalUserId) {
+                    const result = await fetchRevenueCatOfferings(internalUserId, {
+                        email: userEmail,
+                        displayName: userFullName,
+                    });
+                    offerings = result.offerings;
+                    if (!isCancelled) {
+                        const url = result.customerInfo.managementURL ?? null;
+                        setManagementUrl(url);
+                        setRcHasActiveSubscription(
+                            result.customerInfo.activeSubscriptions.size > 0 || Boolean(url),
+                        );
+                    }
+                } else {
+                    offerings = await fetchPublicRevenueCatOfferings();
+                    if (!isCancelled) {
+                        setManagementUrl(null);
+                        setRcHasActiveSubscription(null);
+                    }
+                }
 
                 if (isCancelled) return;
 
@@ -96,7 +123,6 @@ export default function PricingScreen() {
 
                 const available = activeOffering?.availablePackages ?? [];
                 setPackages(available);
-                setManagementUrl(customerInfo.managementURL ?? null);
 
                 if (available.length === 0) {
                     console.warn(
@@ -186,7 +212,8 @@ export default function PricingScreen() {
                 headers: { Authorization: `Bearer ${token}` },
             });
             if (!response.ok) {
-                throw new Error('Subscription portal is currently unavailable.');
+                const errBody = (await response.json().catch(() => null)) as { message?: string } | null;
+                throw new Error(errBody?.message || 'Subscription portal is currently unavailable.');
             }
             const data = (await response.json()) as { url?: string };
             if (!data?.url) {
@@ -206,6 +233,11 @@ export default function PricingScreen() {
 
     const proPriceText = selectedPackage?.webBillingProduct?.price?.formattedPrice ?? null;
     const proIntervalText = selectedPackage ? getPackageIntervalLabel(selectedPackage) : '';
+    const canManageSubscription =
+        isPro &&
+        (Boolean(managementUrl) ||
+            rcHasActiveSubscription === true ||
+            (rcHasActiveSubscription === null && hasManagedSubscription));
 
     return (
         <motion.div
@@ -297,9 +329,7 @@ export default function PricingScreen() {
                                 <span>{proIntervalText}</span>
                             </>
                         ) : (
-                            <span className="price-amount">
-                                {isSignedIn ? 'Pro Plan' : 'Sign in for pricing'}
-                            </span>
+                            <span className="price-amount">Pro Plan</span>
                         )}
                     </div>
                     <p className="card-description">
@@ -324,29 +354,39 @@ export default function PricingScreen() {
                         </p>
                     )}
 
-                    {isSignedIn && !rcConfigured && !isPro && (
+                    {!rcConfigured && (
                         <p className="pricing-inline-notice">
                             Web checkout requires <code>VITE_REVENUECAT_WEB_API_KEY</code>.
                         </p>
                     )}
 
                     {isPro ? (
-                        <button
-                            type="button"
-                            className="pricing-button pricing-button--primary"
-                            disabled={openingPortal}
-                            onClick={() => void handleManageSubscription()}
-                        >
-                            {openingPortal ? (
-                                <>
-                                    <FontAwesomeIcon icon={faSpinner} spin /> Opening Portal…
-                                </>
-                            ) : (
-                                <>
-                                    Manage Subscription <FontAwesomeIcon icon={faExternalLinkAlt} />
-                                </>
-                            )}
-                        </button>
+                        canManageSubscription ? (
+                            <button
+                                type="button"
+                                className="pricing-button pricing-button--primary"
+                                disabled={openingPortal}
+                                onClick={() => void handleManageSubscription()}
+                            >
+                                {openingPortal ? (
+                                    <>
+                                        <FontAwesomeIcon icon={faSpinner} spin /> Opening Portal…
+                                    </>
+                                ) : (
+                                    <>
+                                        Manage Subscription <FontAwesomeIcon icon={faExternalLinkAlt} />
+                                    </>
+                                )}
+                            </button>
+                        ) : (
+                            <button
+                                type="button"
+                                className="pricing-button pricing-button--secondary"
+                                disabled
+                            >
+                                <FontAwesomeIcon icon={faGem} aria-hidden="true" /> Pro Active (Complimentary)
+                            </button>
+                        )
                     ) : !isSignedIn ? (
                         <SignInButton mode="modal">
                             <button type="button" className="pricing-button pricing-button--primary">

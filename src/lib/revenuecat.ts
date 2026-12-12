@@ -16,6 +16,8 @@ export const REVENUECAT_PRO_ENTITLEMENT_ID =
     (import.meta.env.VITE_REVENUECAT_PRO_ENTITLEMENT_ID as string | undefined)?.trim() ||
     'pro';
 
+let anonymousBrowseUserId: string | null = null;
+
 export function isRevenueCatConfigured(): boolean {
     return Boolean(REVENUECAT_WEB_API_KEY);
 }
@@ -59,6 +61,21 @@ export async function getRevenueCatInstance(
     return instance;
 }
 
+export async function fetchPublicRevenueCatOfferings(): Promise<Offerings> {
+    if (!REVENUECAT_WEB_API_KEY) {
+        throw new Error('RevenueCat Web Billing API key is not configured.');
+    }
+
+    const instance = Purchases.isConfigured()
+        ? Purchases.getSharedInstance()
+        : Purchases.configure({
+              apiKey: REVENUECAT_WEB_API_KEY,
+              appUserId: (anonymousBrowseUserId ??= Purchases.generateRevenueCatAnonymousAppUserId()),
+          });
+
+    return instance.getOfferings();
+}
+
 export async function fetchRevenueCatOfferings(
     appUserId: string,
     attributes?: { email?: string | null; displayName?: string | null },
@@ -87,13 +104,29 @@ export function isUserCancelledPurchaseError(error: unknown): boolean {
     return error instanceof PurchasesError && error.errorCode === ErrorCode.UserCancelledError;
 }
 
-export async function getRevenueCatManagementUrl(appUserId: string): Promise<string | null> {
+export interface RevenueCatSubscriptionInfo {
+    managementUrl: string | null;
+    hasActiveSubscription: boolean;
+}
+
+export async function getRevenueCatSubscriptionInfo(
+    appUserId: string,
+): Promise<RevenueCatSubscriptionInfo | null> {
     if (!REVENUECAT_WEB_API_KEY) return null;
     try {
         const purchases = await getRevenueCatInstance(appUserId);
         const info = await purchases.getCustomerInfo();
-        return info.managementURL ?? null;
+        const managementUrl = info.managementURL ?? null;
+        return {
+            managementUrl,
+            hasActiveSubscription: info.activeSubscriptions.size > 0 || Boolean(managementUrl),
+        };
     } catch {
         return null;
     }
+}
+
+export async function getRevenueCatManagementUrl(appUserId: string): Promise<string | null> {
+    const info = await getRevenueCatSubscriptionInfo(appUserId);
+    return info?.managementUrl ?? null;
 }

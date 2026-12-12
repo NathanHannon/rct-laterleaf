@@ -10,7 +10,11 @@ import { useTheme } from '../../../hooks/useTheme';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faCopy, faPodcast, faGem, faCoins, faCheckCircle, faTimesCircle, faUserShield, faWaveSquare, faBook, faCheck, faSwatchbook, faSun, faMoon, faDesktop, faPalette, faKeyboard, faEnvelope, faWandMagicSparkles, faSpinner, faPlug, faTrash, faExternalLinkAlt } from '@fortawesome/free-solid-svg-icons';
 import { useToast } from '../../../context/toastContext';
-import { getRevenueCatManagementUrl } from '../../../lib/revenuecat';
+import {
+    getRevenueCatManagementUrl,
+    getRevenueCatSubscriptionInfo,
+    type RevenueCatSubscriptionInfo,
+} from '../../../lib/revenuecat';
 import { OfflineModelSettings } from './OfflineModelSettings';
 import './Settings.scss';
 
@@ -19,8 +23,9 @@ const Settings = () => {
     const { openUserProfile } = useClerk();
     const navigate = useNavigate();
     const { credits, fetchCredits, loading } = useUserCredits();
-    const { internalUserId, isPro, aiEnabled, setAiEnabled } = useUserStatus();
+    const { internalUserId, isPro, hasManagedSubscription, aiEnabled, setAiEnabled } = useUserStatus();
     const [portalBusy, setPortalBusy] = useState(false);
+    const [rcSubscriptionInfo, setRcSubscriptionInfo] = useState<RevenueCatSubscriptionInfo | null>(null);
     const { appearance, setAppearance, theme, setTheme, activeAppearance } = useTheme();
     const { readingFont, readingTheme, setReadingFont, setReadingTheme, fontOptions } = useReadingPreferences();
 
@@ -174,6 +179,28 @@ const Settings = () => {
             isCancelled = true;
         };
     }, [getToken, isPro]);
+
+    useEffect(() => {
+        if (!isPro || !internalUserId) {
+            setRcSubscriptionInfo(null);
+            return;
+        }
+        let isCancelled = false;
+        void getRevenueCatSubscriptionInfo(internalUserId).then((info) => {
+            if (!isCancelled) {
+                setRcSubscriptionInfo(info);
+            }
+        });
+        return () => {
+            isCancelled = true;
+        };
+    }, [isPro, internalUserId]);
+
+    const canManageSubscription =
+        isPro &&
+        (Boolean(rcSubscriptionInfo?.managementUrl) ||
+            rcSubscriptionInfo?.hasActiveSubscription === true ||
+            (rcSubscriptionInfo === null && hasManagedSubscription));
 
     const NEWSLETTER_INBOX_ENABLED = import.meta.env.VITE_NEWSLETTER_INBOX_ENABLED === 'true';
 
@@ -706,41 +733,54 @@ const Settings = () => {
                                         <span>Manage Account &amp; Security</span>
                                     </button>
                                     {isPro ? (
-                                        <button
-                                            type="button"
-                                            className="manage-account-button"
-                                            disabled={portalBusy}
-                                            onClick={async () => {
-                                                setPortalBusy(true);
-                                                try {
-                                                    if (internalUserId) {
-                                                        const sdkUrl = await getRevenueCatManagementUrl(internalUserId);
-                                                        if (sdkUrl) {
-                                                            window.open(sdkUrl, '_blank', 'noopener,noreferrer');
+                                        canManageSubscription ? (
+                                            <button
+                                                type="button"
+                                                className="manage-account-button"
+                                                disabled={portalBusy}
+                                                onClick={async () => {
+                                                    setPortalBusy(true);
+                                                    try {
+                                                        const cachedUrl = rcSubscriptionInfo?.managementUrl;
+                                                        if (cachedUrl) {
+                                                            window.open(cachedUrl, '_blank', 'noopener,noreferrer');
                                                             return;
                                                         }
+                                                        if (internalUserId) {
+                                                            const sdkUrl = await getRevenueCatManagementUrl(internalUserId);
+                                                            if (sdkUrl) {
+                                                                window.open(sdkUrl, '_blank', 'noopener,noreferrer');
+                                                                return;
+                                                            }
+                                                        }
+                                                        const token = await getToken();
+                                                        const response = await fetch(apiUrl('/portal'), {
+                                                            headers: { Authorization: `Bearer ${token}` },
+                                                        });
+                                                        if (!response.ok) {
+                                                            const errBody = (await response.json().catch(() => null)) as { message?: string } | null;
+                                                            throw new Error(errBody?.message || 'Could not open subscription portal.');
+                                                        }
+                                                        const data = (await response.json()) as { url?: string };
+                                                        if (data?.url) {
+                                                            window.open(data.url, '_blank', 'noopener,noreferrer');
+                                                        }
+                                                    } catch (err) {
+                                                        showError('Billing Portal', (err as Error)?.message || 'Unable to open subscription portal.');
+                                                    } finally {
+                                                        setPortalBusy(false);
                                                     }
-                                                    const token = await getToken();
-                                                    const response = await fetch(apiUrl('/portal'), {
-                                                        headers: { Authorization: `Bearer ${token}` },
-                                                    });
-                                                    if (!response.ok) {
-                                                        throw new Error('Could not open subscription portal.');
-                                                    }
-                                                    const data = (await response.json()) as { url?: string };
-                                                    if (data?.url) {
-                                                        window.open(data.url, '_blank', 'noopener,noreferrer');
-                                                    }
-                                                } catch (err) {
-                                                    showError('Billing Portal', (err as Error)?.message || 'Unable to open subscription portal.');
-                                                } finally {
-                                                    setPortalBusy(false);
-                                                }
-                                            }}
-                                        >
-                                            <FontAwesomeIcon icon={portalBusy ? faSpinner : faExternalLinkAlt} spin={portalBusy} />
-                                            <span>Manage Subscription</span>
-                                        </button>
+                                                }}
+                                            >
+                                                <FontAwesomeIcon icon={portalBusy ? faSpinner : faExternalLinkAlt} spin={portalBusy} />
+                                                <span>Manage Subscription</span>
+                                            </button>
+                                        ) : (
+                                            <button type="button" className="manage-account-button" disabled>
+                                                <FontAwesomeIcon icon={faGem} />
+                                                <span>Pro Active (Complimentary)</span>
+                                            </button>
+                                        )
                                     ) : (
                                         <button
                                             type="button"
