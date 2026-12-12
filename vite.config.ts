@@ -12,8 +12,8 @@ export default defineConfig({
       manifest: {
         name: 'LaterLeaf',
         short_name: 'LaterLeaf',
-        description: 'Don\'t just save it. Understand it.',
-        theme_color: '#ffffff',
+        description: 'Read-it-later app for web articles, PDFs, and RSS feeds.',
+        theme_color: '#faf8f5',
         share_target: {
           action: '/share',
           method: 'GET',
