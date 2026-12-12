@@ -8,8 +8,9 @@ import { useUserStatus } from '../../../hooks/useUserStatus';
 import { useReadingPreferences } from '../../../hooks/useReadingPreferences';
 import { useTheme } from '../../../hooks/useTheme';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faCopy, faPodcast, faGem, faCoins, faCheckCircle, faTimesCircle, faUserShield, faWaveSquare, faBook, faCheck, faSwatchbook, faSun, faMoon, faDesktop, faPalette, faKeyboard, faEnvelope, faWandMagicSparkles, faSpinner, faPlug, faTrash } from '@fortawesome/free-solid-svg-icons';
+import { faCopy, faPodcast, faGem, faCoins, faCheckCircle, faTimesCircle, faUserShield, faWaveSquare, faBook, faCheck, faSwatchbook, faSun, faMoon, faDesktop, faPalette, faKeyboard, faEnvelope, faWandMagicSparkles, faSpinner, faPlug, faTrash, faExternalLinkAlt } from '@fortawesome/free-solid-svg-icons';
 import { useToast } from '../../../context/toastContext';
+import { getRevenueCatManagementUrl } from '../../../lib/revenuecat';
 import { OfflineModelSettings } from './OfflineModelSettings';
 import './Settings.scss';
 
@@ -18,7 +19,8 @@ const Settings = () => {
     const { openUserProfile } = useClerk();
     const navigate = useNavigate();
     const { credits, fetchCredits, loading } = useUserCredits();
-    const { isPro, aiEnabled, setAiEnabled } = useUserStatus();
+    const { internalUserId, isPro, aiEnabled, setAiEnabled } = useUserStatus();
+    const [portalBusy, setPortalBusy] = useState(false);
     const { appearance, setAppearance, theme, setTheme, activeAppearance } = useTheme();
     const { readingFont, readingTheme, setReadingFont, setReadingTheme, fontOptions } = useReadingPreferences();
 
@@ -696,12 +698,60 @@ const Settings = () => {
 
                         <div className="account-column">
                             <div className="settings-section account-section">
-                                <h2>Account Management</h2>
-                                <p className="section-desc">Manage your profile, security, and billing.</p>
-                                <button className="manage-account-button" onClick={() => openUserProfile()}>
-                                    <FontAwesomeIcon icon={faUserShield} />
-                                    <span>Manage Account</span>
-                                </button>
+                                <h2>Account &amp; Billing</h2>
+                                <p className="section-desc">Manage your profile, security, and subscription.</p>
+                                <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', marginTop: '12px' }}>
+                                    <button type="button" className="manage-account-button" onClick={() => openUserProfile()}>
+                                        <FontAwesomeIcon icon={faUserShield} />
+                                        <span>Manage Account &amp; Security</span>
+                                    </button>
+                                    {isPro ? (
+                                        <button
+                                            type="button"
+                                            className="manage-account-button"
+                                            disabled={portalBusy}
+                                            onClick={async () => {
+                                                setPortalBusy(true);
+                                                try {
+                                                    if (internalUserId) {
+                                                        const sdkUrl = await getRevenueCatManagementUrl(internalUserId);
+                                                        if (sdkUrl) {
+                                                            window.open(sdkUrl, '_blank', 'noopener,noreferrer');
+                                                            return;
+                                                        }
+                                                    }
+                                                    const token = await getToken();
+                                                    const response = await fetch(apiUrl('/portal'), {
+                                                        headers: { Authorization: `Bearer ${token}` },
+                                                    });
+                                                    if (!response.ok) {
+                                                        throw new Error('Could not open subscription portal.');
+                                                    }
+                                                    const data = (await response.json()) as { url?: string };
+                                                    if (data?.url) {
+                                                        window.open(data.url, '_blank', 'noopener,noreferrer');
+                                                    }
+                                                } catch (err) {
+                                                    showError('Billing Portal', (err as Error)?.message || 'Unable to open subscription portal.');
+                                                } finally {
+                                                    setPortalBusy(false);
+                                                }
+                                            }}
+                                        >
+                                            <FontAwesomeIcon icon={portalBusy ? faSpinner : faExternalLinkAlt} spin={portalBusy} />
+                                            <span>Manage Subscription</span>
+                                        </button>
+                                    ) : (
+                                        <button
+                                            type="button"
+                                            className="manage-account-button"
+                                            onClick={() => navigate('/pricing')}
+                                        >
+                                            <FontAwesomeIcon icon={faGem} />
+                                            <span>Upgrade to Pro</span>
+                                        </button>
+                                    )}
+                                </div>
                             </div>
 
                             <div className="settings-section shortcuts-section">

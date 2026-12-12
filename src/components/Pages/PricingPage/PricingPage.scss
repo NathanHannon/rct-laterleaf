@@ -96,6 +96,85 @@
     .pricing-button {
         width: 100%;
         margin-top: auto; // Pushes button to the bottom
+        padding: 0.85rem 1.25rem;
+        border-radius: 10px;
+        font-size: 0.95rem;
+        font-weight: 600;
+        cursor: pointer;
+        border: 1px solid var(--card-border, var(--border-color));
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.5rem;
+        transition: opacity 0.15s ease, background-color 0.15s ease, transform 0.15s ease;
+
+        &:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        &--primary {
+            background: var(--primary-color);
+            border-color: var(--primary-color);
+            color: #fff;
+
+            &:hover:not(:disabled) {
+                opacity: 0.92;
+            }
+        }
+
+        &--secondary {
+            background: var(--background-secondary);
+            color: var(--text-color, var(--text-primary));
+
+            &:hover:not(:disabled) {
+                background: var(--background-tertiary);
+            }
+        }
+    }
+
+    .price-loading {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.45rem;
+        font-size: 1rem;
+    }
+
+    .pricing-inline-notice {
+        font-size: 0.84rem;
+        color: var(--text-color-secondary, var(--text-secondary));
+        background: var(--background-secondary);
+        border-radius: 8px;
+        padding: 0.65rem 0.85rem;
+        margin: 0 0 1rem;
+    }
+}
+
+.billing-interval-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.3rem;
+    border-radius: 999px;
+    background: var(--background-secondary);
+    border: 1px solid var(--card-border, var(--border-color));
+    margin-bottom: 2.25rem;
+
+    .interval-option {
+        padding: 0.45rem 1.1rem;
+        border-radius: 999px;
+        border: none;
+        background: transparent;
+        color: var(--text-color-secondary, var(--text-secondary));
+        font-size: 0.9rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: background-color 0.15s ease, color 0.15s ease;
+
+        &.is-active {
+            background: var(--primary-color);
+            color: #fff;
+        }
     }
 }
 

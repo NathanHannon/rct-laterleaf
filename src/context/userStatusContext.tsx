@@ -4,6 +4,7 @@ import { useAuth } from "@clerk/react";
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 
 interface UserStatusContextType {
+    internalUserId: string | null;
     isPro: boolean;
     aiEnabled: boolean;
     isLoading: boolean;
@@ -47,6 +48,7 @@ export const UserStatusProvider = ({ children }: { children: ReactNode }) => {
         refetchOnWindowFocus: true,
     });
 
+    const internalUserId: string | null = data?.user?.id ?? null;
     const isPro = data?.hasProAccess ?? false;
     const aiEnabled = data?.user?.aiEnabled !== false;
 
@@ -85,7 +87,7 @@ export const UserStatusProvider = ({ children }: { children: ReactNode }) => {
     }, [getToken, queryClient]);
 
     return (
-        <UserStatusContext.Provider value={{ isPro, aiEnabled, isLoading, setAiEnabled }}>
+        <UserStatusContext.Provider value={{ internalUserId, isPro, aiEnabled, isLoading, setAiEnabled }}>
             {children}
         </UserStatusContext.Provider>
     );
