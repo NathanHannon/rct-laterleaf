@@ -14,7 +14,7 @@ export const REVENUECAT_WEB_API_KEY =
 
 export const REVENUECAT_PRO_ENTITLEMENT_ID =
     (import.meta.env.VITE_REVENUECAT_PRO_ENTITLEMENT_ID as string | undefined)?.trim() ||
-    'pro_access';
+    'pro';
 
 export function isRevenueCatConfigured(): boolean {
     return Boolean(REVENUECAT_WEB_API_KEY);
