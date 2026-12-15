@@ -51,7 +51,7 @@ const PrivacyPage: React.FC = () => {
                 <p>We do not sell, trade, or rent your personal information. We rely on the following trusted infrastructure and service providers to operate LaterLeaf:</p>
                 <ul>
                     <li><strong>WorkOS (AuthKit):</strong> Authentication, login sessions, and identity management.</li>
-                    <li><strong>RevenueCat:</strong> Subscription entitlement synchronization (including mobile subscriptions where applicable).</li>
+                    <li><strong>RevenueCat &amp; Stripe:</strong> Web and mobile subscription billing and entitlement synchronization.</li>
                     <li><strong>DigitalOcean:</strong> Application hosting and managed PostgreSQL database storage.</li>
                     <li><strong>Cloudflare:</strong> DNS, R2 object storage (for generated audio and uploaded PDFs), and Turnstile bot protection.</li>
                     <li><strong>Google (Gemini API &amp; Cloud Text-to-Speech) and OpenAI:</strong> Optional AI text, embedding, moderation, and audio generation triggered when you use AI features. Paid API calls are not used to train third-party foundation models.</li>

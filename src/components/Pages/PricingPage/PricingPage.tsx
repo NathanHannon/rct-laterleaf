@@ -9,6 +9,7 @@ import { useUserStatus } from '../../../hooks/useUserStatus';
 import { useToast } from '../../../context/toastContext';
 import { apiUrl } from '../../../constants/api';
 import {
+    fetchPublicRevenueCatOfferings,
     fetchRevenueCatOfferings,
     getRevenueCatManagementUrl,
     isRevenueCatConfigured,
@@ -51,8 +52,13 @@ function getPackageIntervalLabel(pkg: Package): string {
 }
 
 export default function PricingScreen() {
-    const { isLoaded, isSignedIn, userId, user, getToken, signIn } = useAuth();
-    const { isPro } = useUserStatus();
+    const { isLoaded, isSignedIn, user, getToken, signIn } = useAuth();
+    const {
+        internalUserId,
+        isPro,
+        hasManagedSubscription,
+        isLoading: isStatusLoading,
+    } = useUserStatus();
     const { showError, showSuccess } = useToast();
     const navigate = useNavigate();
 
@@ -63,11 +69,17 @@ export default function PricingScreen() {
     const [purchasing, setPurchasing] = useState(false);
     const [openingPortal, setOpeningPortal] = useState(false);
     const [managementUrl, setManagementUrl] = useState<string | null>(null);
+    const [rcHasActiveSubscription, setRcHasActiveSubscription] = useState<boolean | null>(null);
 
     const rcConfigured = isRevenueCatConfigured();
+    const userEmail = user?.email ?? null;
+    const userFullName = user?.fullName ?? null;
 
     useEffect(() => {
-        if (!isLoaded || !isSignedIn || !userId || !rcConfigured) {
+        if (!isLoaded || !rcConfigured) {
+            return;
+        }
+        if (isSignedIn && !internalUserId) {
             return;
         }
 
@@ -77,16 +89,50 @@ export default function PricingScreen() {
 
         const loadOfferings = async () => {
             try {
-                const { offerings, customerInfo } = await fetchRevenueCatOfferings(userId, {
-                    email: user?.email,
-                    displayName: user?.fullName,
-                });
+                let offerings;
+                if (isSignedIn && internalUserId) {
+                    const result = await fetchRevenueCatOfferings(internalUserId, {
+                        email: userEmail,
+                        displayName: userFullName,
+                    });
+                    offerings = result.offerings;
+                    if (!isCancelled) {
+                        const url = result.customerInfo.managementURL ?? null;
+                        setManagementUrl(url);
+                        setRcHasActiveSubscription(
+                            result.customerInfo.activeSubscriptions.size > 0 || Boolean(url),
+                        );
+                    }
+                } else {
+                    offerings = await fetchPublicRevenueCatOfferings();
+                    if (!isCancelled) {
+                        setManagementUrl(null);
+                        setRcHasActiveSubscription(null);
+                    }
+                }
 
                 if (isCancelled) return;
 
-                const available = offerings.current?.availablePackages ?? [];
+                const activeOffering =
+                    (offerings.current?.availablePackages?.length ?? 0) > 0
+                        ? offerings.current
+                        : Object.values(offerings.all ?? {}).find(
+                              (offering) => (offering?.availablePackages?.length ?? 0) > 0,
+                          ) ?? null;
+
+                const available = activeOffering?.availablePackages ?? [];
                 setPackages(available);
-                setManagementUrl(customerInfo.managementURL ?? null);
+
+                if (available.length === 0) {
+                    console.warn(
+                        'RevenueCat Web Billing returned 0 available packages. Ensure your Current Offering has packages attached to Web Billing products (not Stripe/mobile-only products).',
+                        { current: offerings.current, all: Object.keys(offerings.all ?? {}) },
+                    );
+                    setOfferingsError(
+                        'No web subscription plans were returned by RevenueCat. Confirm your Current Offering includes products from your Web Billing app.',
+                    );
+                    return;
+                }
 
                 const preferred =
                     available.find((p) => p.packageType === PackageType.Annual) ??
@@ -110,7 +156,7 @@ export default function PricingScreen() {
         return () => {
             isCancelled = true;
         };
-    }, [isLoaded, isSignedIn, userId, user?.email, user?.fullName, rcConfigured]);
+    }, [isLoaded, isSignedIn, internalUserId, userEmail, userFullName, rcConfigured]);
 
     const selectedPackage = useMemo(
         () => packages.find((pkg) => pkg.identifier === selectedPackageId) ?? packages[0] ?? null,
@@ -118,19 +164,19 @@ export default function PricingScreen() {
     );
 
     const handleUpgrade = async () => {
-        if (!isSignedIn || !userId) {
+        if (!isSignedIn) {
             await signIn({ state: { returnTo: '/pricing' } });
             return;
         }
 
-        if (!selectedPackage) {
+        if (!internalUserId || !selectedPackage) {
             showError('Billing Unavailable', 'Subscription plans are not configured yet.');
             return;
         }
 
         setPurchasing(true);
         try {
-            await purchaseRevenueCatPackage(userId, selectedPackage, user?.email);
+            await purchaseRevenueCatPackage(internalUserId, selectedPackage, userEmail);
             showSuccess('Welcome to Pro', 'Finalizing your subscription...');
             navigate('/billing/return?source=checkout');
         } catch (err) {
@@ -154,8 +200,8 @@ export default function PricingScreen() {
                 return;
             }
 
-            if (userId) {
-                const sdkUrl = await getRevenueCatManagementUrl(userId);
+            if (internalUserId) {
+                const sdkUrl = await getRevenueCatManagementUrl(internalUserId);
                 if (sdkUrl) {
                     window.open(sdkUrl, '_blank', 'noopener,noreferrer');
                     return;
@@ -170,7 +216,8 @@ export default function PricingScreen() {
                 headers: { Authorization: `Bearer ${token}` },
             });
             if (!response.ok) {
-                throw new Error('Subscription portal is currently unavailable.');
+                const errBody = (await response.json().catch(() => null)) as { message?: string } | null;
+                throw new Error(errBody?.message || 'Subscription portal is currently unavailable.');
             }
             const data = (await response.json()) as { url?: string };
             if (!data?.url) {
@@ -190,6 +237,11 @@ export default function PricingScreen() {
 
     const proPriceText = selectedPackage?.webBillingProduct?.price?.formattedPrice ?? null;
     const proIntervalText = selectedPackage ? getPackageIntervalLabel(selectedPackage) : '';
+    const canManageSubscription =
+        isPro &&
+        (Boolean(managementUrl) ||
+            rcHasActiveSubscription === true ||
+            (rcHasActiveSubscription === null && hasManagedSubscription));
 
     return (
         <motion.div
@@ -273,7 +325,7 @@ export default function PricingScreen() {
                     </div>
                     <h2>Pro</h2>
                     <div className="price-tag">
-                        {loadingOfferings ? (
+                        {loadingOfferings || (isSignedIn && isStatusLoading) ? (
                             <span className="price-loading">
                                 <FontAwesomeIcon icon={faSpinner} spin /> Loading price…
                             </span>
@@ -283,9 +335,7 @@ export default function PricingScreen() {
                                 <span>{proIntervalText}</span>
                             </>
                         ) : (
-                            <span className="price-amount">
-                                {isSignedIn ? 'Pro Plan' : 'Sign in for pricing'}
-                            </span>
+                            <span className="price-amount">Pro Plan</span>
                         )}
                     </div>
                     <p className="card-description">
@@ -304,29 +354,45 @@ export default function PricingScreen() {
                         <p className="pricing-inline-notice">{offeringsError}</p>
                     )}
 
-                    {isSignedIn && !rcConfigured && !isPro && (
+                    {isSignedIn && !isStatusLoading && !internalUserId && !isPro && (
+                        <p className="pricing-inline-notice">
+                            Could not load your LaterLeaf account profile from the API. Make sure the backend is running and reload this page.
+                        </p>
+                    )}
+
+                    {!rcConfigured && (
                         <p className="pricing-inline-notice">
                             Web checkout requires <code>VITE_REVENUECAT_WEB_API_KEY</code>.
                         </p>
                     )}
 
                     {isPro ? (
-                        <button
-                            type="button"
-                            className="pricing-button pricing-button--primary"
-                            disabled={openingPortal}
-                            onClick={() => void handleManageSubscription()}
-                        >
-                            {openingPortal ? (
-                                <>
-                                    <FontAwesomeIcon icon={faSpinner} spin /> Opening Portal…
-                                </>
-                            ) : (
-                                <>
-                                    Manage Subscription <FontAwesomeIcon icon={faExternalLinkAlt} />
-                                </>
-                            )}
-                        </button>
+                        canManageSubscription ? (
+                            <button
+                                type="button"
+                                className="pricing-button pricing-button--primary"
+                                disabled={openingPortal}
+                                onClick={() => void handleManageSubscription()}
+                            >
+                                {openingPortal ? (
+                                    <>
+                                        <FontAwesomeIcon icon={faSpinner} spin /> Opening Portal…
+                                    </>
+                                ) : (
+                                    <>
+                                        Manage Subscription <FontAwesomeIcon icon={faExternalLinkAlt} />
+                                    </>
+                                )}
+                            </button>
+                        ) : (
+                            <button
+                                type="button"
+                                className="pricing-button pricing-button--secondary"
+                                disabled
+                            >
+                                <FontAwesomeIcon icon={faGem} aria-hidden="true" /> Pro Active (Complimentary)
+                            </button>
+                        )
                     ) : !isSignedIn ? (
                         <button
                             type="button"
@@ -339,7 +405,7 @@ export default function PricingScreen() {
                         <button
                             type="button"
                             className="pricing-button pricing-button--primary"
-                            disabled={purchasing || loadingOfferings || !selectedPackage}
+                            disabled={purchasing || loadingOfferings || !selectedPackage || !internalUserId}
                             onClick={() => void handleUpgrade()}
                         >
                             {purchasing ? (

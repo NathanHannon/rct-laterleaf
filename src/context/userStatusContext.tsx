@@ -3,8 +3,13 @@ import { createContext, useCallback, type ReactNode } from 'react';
 import { useAuth } from '../auth';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 
+export type SubscriptionStatus = 'inactive' | 'active' | 'canceled' | 'past_due' | 'unpaid';
+
 interface UserStatusContextType {
+    internalUserId: string | null;
     isPro: boolean;
+    subscriptionStatus: SubscriptionStatus;
+    hasManagedSubscription: boolean;
     aiEnabled: boolean;
     isLoading: boolean;
     setAiEnabled: (enabled: boolean) => Promise<void>;
@@ -47,7 +52,13 @@ export const UserStatusProvider = ({ children }: { children: ReactNode }) => {
         refetchOnWindowFocus: true,
     });
 
+    const internalUserId: string | null = data?.user?.id ?? null;
     const isPro = data?.hasProAccess ?? false;
+    const subscriptionStatus: SubscriptionStatus = data?.user?.subscriptionStatus ?? 'inactive';
+    const hasManagedSubscription =
+        subscriptionStatus === 'active' ||
+        subscriptionStatus === 'canceled' ||
+        subscriptionStatus === 'past_due';
     const aiEnabled = data?.user?.aiEnabled !== false;
 
     const setAiEnabled = useCallback(async (enabled: boolean) => {
@@ -85,7 +96,17 @@ export const UserStatusProvider = ({ children }: { children: ReactNode }) => {
     }, [getToken, queryClient]);
 
     return (
-        <UserStatusContext.Provider value={{ isPro, aiEnabled, isLoading, setAiEnabled }}>
+        <UserStatusContext.Provider
+            value={{
+                internalUserId,
+                isPro,
+                subscriptionStatus,
+                hasManagedSubscription,
+                aiEnabled,
+                isLoading,
+                setAiEnabled,
+            }}
+        >
             {children}
         </UserStatusContext.Provider>
     );
