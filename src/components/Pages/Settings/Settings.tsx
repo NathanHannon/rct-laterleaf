@@ -8,7 +8,7 @@ import { useUserStatus } from '../../../hooks/useUserStatus';
 import { useReadingPreferences } from '../../../hooks/useReadingPreferences';
 import { useTheme } from '../../../hooks/useTheme';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faCopy, faPodcast, faGem, faCoins, faCheckCircle, faTimesCircle, faUserShield, faWaveSquare, faBook, faCheck, faSwatchbook, faSun, faMoon, faDesktop, faPalette, faKeyboard, faEnvelope, faWandMagicSparkles, faSpinner, faPlug, faTrash, faExternalLinkAlt } from '@fortawesome/free-solid-svg-icons';
+import { faCopy, faPodcast, faGem, faCoins, faCheckCircle, faTimesCircle, faUserShield, faWaveSquare, faBook, faCheck, faSwatchbook, faSun, faMoon, faDesktop, faPalette, faKeyboard, faEnvelope, faWandMagicSparkles, faSpinner, faPlug, faTrash, faExternalLinkAlt, faEye, faEyeSlash, faKey } from '@fortawesome/free-solid-svg-icons';
 import { useToast } from '../../../context/toastContext';
 import {
     getRevenueCatManagementUrl,
@@ -49,6 +49,8 @@ const Settings = () => {
     const [unindexedCount, setUnindexedCount] = useState<number>(0);
     const [isBackfillingAi, setIsBackfillingAi] = useState(false);
     const [backfillQueued, setBackfillQueued] = useState(false);
+    const [copiedMcpToken, setCopiedMcpToken] = useState(false);
+    const [showMcpToken, setShowMcpToken] = useState(true);
     const [copiedMcpConfig, setCopiedMcpConfig] = useState(false);
     const [copiedMcpPrompt, setCopiedMcpPrompt] = useState(false);
     const [showWaveform, setShowWaveform] = useState(() => {
@@ -266,9 +268,11 @@ const Settings = () => {
             }
             const data = await response.json();
             setMcpToken(data.token);
+            setShowMcpToken(true);
+            setCopiedMcpToken(false);
             setMcpEndpointUrl(data.endpointUrl || mcpEndpointUrl);
             setMcpConfigured(true);
-            showSuccess('MCP Token Generated', 'Copy your config snippet below — this token is shown only once.');
+            showSuccess('MCP Token Generated', 'Copy your token or config snippet below — this token is shown only once.');
         } catch (err) {
             showError('MCP Error', err instanceof Error ? err.message : 'Failed to generate token.');
         } finally {
@@ -290,6 +294,7 @@ const Settings = () => {
             }
             setMcpConfigured(false);
             setMcpToken(null);
+            setCopiedMcpToken(false);
             showSuccess('MCP Token Revoked', 'Existing AI clients can no longer access your library.');
         } catch (err) {
             showError('MCP Error', err instanceof Error ? err.message : 'Failed to revoke token.');
@@ -628,6 +633,78 @@ const Settings = () => {
                                         </button>
                                     )}
                                 </div>
+                                {mcpToken && (
+                                    <div style={{ marginTop: '12px' }}>
+                                        <small style={{ display: 'flex', alignItems: 'center', gap: '6px', color: 'var(--text-color)', fontWeight: 600, marginBottom: '6px' }}>
+                                            <FontAwesomeIcon icon={faKey} style={{ color: 'var(--primary-color)' }} />
+                                            Your MCP Token (shown only once — copy and save it now):
+                                        </small>
+                                        <div className="feed-url-container" style={{ display: 'flex', gap: '8px', alignItems: 'stretch' }}>
+                                            <input
+                                                type={showMcpToken ? 'text' : 'password'}
+                                                readOnly
+                                                value={mcpToken}
+                                                aria-label="MCP Token"
+                                                onFocus={(e) => e.currentTarget.select()}
+                                                style={{
+                                                    flex: 1,
+                                                    minWidth: 0,
+                                                    padding: '8px 12px',
+                                                    background: 'var(--background-color)',
+                                                    border: '1px solid var(--card-border)',
+                                                    borderRadius: '6px',
+                                                    color: 'var(--text-color)',
+                                                    fontFamily: 'monospace',
+                                                    fontSize: '0.82rem',
+                                                }}
+                                            />
+                                            <button
+                                                type="button"
+                                                onClick={() => setShowMcpToken((prev) => !prev)}
+                                                aria-label={showMcpToken ? 'Hide MCP token' : 'Show MCP token'}
+                                                title={showMcpToken ? 'Hide token' : 'Show token'}
+                                                style={{
+                                                    padding: '8px 10px',
+                                                    background: 'var(--background-color)',
+                                                    color: 'var(--text-color)',
+                                                    border: '1px solid var(--card-border)',
+                                                    borderRadius: '6px',
+                                                    cursor: 'pointer',
+                                                    display: 'inline-flex',
+                                                    alignItems: 'center',
+                                                    justifyContent: 'center',
+                                                }}
+                                            >
+                                                <FontAwesomeIcon icon={showMcpToken ? faEyeSlash : faEye} />
+                                            </button>
+                                            <button
+                                                type="button"
+                                                onClick={() => {
+                                                    navigator.clipboard.writeText(mcpToken);
+                                                    setCopiedMcpToken(true);
+                                                    setTimeout(() => setCopiedMcpToken(false), 1800);
+                                                }}
+                                                style={{
+                                                    padding: '8px 12px',
+                                                    background: 'var(--primary-color)',
+                                                    color: 'var(--button-text, #052e16)',
+                                                    border: 'none',
+                                                    borderRadius: '6px',
+                                                    fontSize: '0.82rem',
+                                                    fontWeight: 600,
+                                                    cursor: 'pointer',
+                                                    display: 'inline-flex',
+                                                    alignItems: 'center',
+                                                    gap: '6px',
+                                                    whiteSpace: 'nowrap',
+                                                }}
+                                            >
+                                                <FontAwesomeIcon icon={copiedMcpToken ? faCheck : faCopy} />
+                                                {copiedMcpToken ? 'Copied' : 'Copy Token'}
+                                            </button>
+                                        </div>
+                                    </div>
+                                )}
                                 {mcpConfigSnippet && (
                                     <div style={{ marginTop: '12px' }}>
                                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginBottom: '6px' }}>
