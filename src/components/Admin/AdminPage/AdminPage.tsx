@@ -309,7 +309,7 @@ const AdminPage: React.FC = () => {
                                                             textTransform: 'capitalize',
                                                         }}
                                                     >
-                                                        {provider === 'gemini' ? 'Gemini (4 Hydrogen / 3.5 Lite)' : 'OpenAI (GPT)'}
+                                                        {provider === 'gemini' ? 'Gemini (Helium / 3.5 Lite)' : 'OpenAI (GPT)'}
                                                     </button>
                                                 );
                                             })}
